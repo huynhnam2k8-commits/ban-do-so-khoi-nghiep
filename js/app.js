@@ -82,10 +82,22 @@ const GIAI_DOAN_I = (g) => (g === 'Tạm ngưng' ? -1 : S.GIAI_DOAN.indexOf(g));
 const MUC = { healthy: 'Ổn định', watch: 'Cần lưu ý', critical: 'Cảnh báo' };
 const hsBadge = (h) => el('span', { class: 'hs hs-' + h.level, title: MUC[h.level] }, `${h.score}/100`);
 
-/* ---------- Vai trò ---------- */
-let role = localStorage.getItem('ct_role') || 'manager';
+/* ---------- Vai trò và đăng nhập dùng thử ----------
+   Mặc định ai mở trang cũng ở chế độ Công khai. Cán bộ và Thanh niên phải đăng nhập.
+   Đây là đăng nhập DÙNG THỬ (tài khoản ghi sẵn, kiểm tra ngay trên trình duyệt), chưa phải bảo mật thật:
+   dữ liệu vẫn lưu trên từng máy. Khi chuyển dữ liệu lên máy chủ (Supabase) sẽ thay bằng đăng nhập thật. */
+const TK_THU = [
+  { tk: 'canbo', mk: 'canbo123', vai: 'manager', ten: 'Cán bộ Đoàn (dùng thử)' },
+  { tk: 'thanhnien', mk: 'thanhnien123', vai: 'youth', ten: 'Thanh niên (dùng thử)', ho_so: 'vd-01' },
+];
+const AUTH = 'ct_auth', YOUTH_LINK = 'ct_youth_link';
+localStorage.removeItem('ct_role'); // khóa cũ của nút chuyển góc nhìn, không dùng nữa
+let auth = null;
+try { const a = JSON.parse(localStorage.getItem(AUTH) || 'null'); auth = a && TK_THU.find((t) => t.tk === a.tk) || null; } catch (e) { auth = null; }
 const params = new URLSearchParams(location.search);
+let role = auth ? auth.vai : 'public';
 if (params.get('mode') === 'public') role = 'public';
+const VAI_TEN = { manager: 'Cán bộ Đoàn', youth: 'Thanh niên', public: 'Công khai' };
 const isPublic = () => role === 'public';
 const isManager = () => role === 'manager';
 // Được xem thông tin nhạy cảm (SĐT, ngày sinh, địa chỉ, số tiền vay): cán bộ, hoặc chính chủ hồ sơ
@@ -120,7 +132,105 @@ function renderNav() {
     v.ten, v.id === 'dieu-hanh' && canhBao ? el('span', { class: 'badge-dot', 'aria-label': `${canhBao} việc cần xem` }, String(canhBao)) : null);
   $('#nav-links').replaceChildren(...navVisible().map((v) => make(v, false)));
   $('#tabbar').replaceChildren(...navVisible().map((v) => make(v, true)));
-  document.querySelectorAll('#role-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
+  const lb = $('#btn-login');
+  if (lb) {
+    lb.classList.toggle('in', role !== 'public');
+    lb.replaceChildren(role === 'public'
+      ? el('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>' })
+      : el('span', { class: 'login-dot ' + role, 'aria-hidden': 'true' }),
+    el('span', {}, role === 'public' ? 'Đăng nhập' : VAI_TEN[role]));
+    lb.setAttribute('aria-label', role === 'public' ? 'Đăng nhập' : `Đang đăng nhập: ${VAI_TEN[role]}. Mở để đăng xuất`);
+  }
+  document.querySelectorAll('#menu-settings [data-act]').forEach((b) => { b.hidden = !isManager(); });
+}
+
+/* ---------- Màn đăng nhập ---------- */
+let loginEl = null, loginBack = null;
+function doiVai(vaiMoi) {
+  role = vaiMoi;
+  mauTheo = role === 'manager' ? 'suc_khoe' : 'linh_vuc';
+  if (role !== 'manager') { loc.vay = ''; loc.suc_khoe = ''; }
+  form = null; editingId = null; step = 1; wizErr = '';
+  if (drawerId) closeDrawer();
+  if (sum) closeSummary();
+  if (!navVisible().some((v) => v.id === location.hash.slice(1))) location.hash = 'tong-quan';
+  rerender();
+}
+function dangNhap(tk, mk) {
+  const t = TK_THU.find((x) => x.tk === tk.trim().toLowerCase() && x.mk === mk);
+  if (!t) return false;
+  auth = t; localStorage.setItem(AUTH, JSON.stringify({ tk: t.tk }));
+  if (t.vai === 'youth') {
+    const id = localStorage.getItem(YOUTH_LINK) || t.ho_so;
+    S.setMyId(id && S.get(id) ? id : (S.get(t.ho_so) ? t.ho_so : null));
+  }
+  closeLogin();
+  doiVai(t.vai);
+  toast(t.vai === 'manager' ? 'Đã đăng nhập Cán bộ Đoàn: thấy đầy đủ hồ sơ' : 'Đã đăng nhập Thanh niên: chỉ thấy hồ sơ của mình');
+  return true;
+}
+function dangXuat() {
+  if (role === 'youth' && S.myId()) localStorage.setItem(YOUTH_LINK, S.myId());
+  auth = null; localStorage.removeItem(AUTH);
+  S.setMyId(null);
+  closeLogin();
+  doiVai('public');
+  toast('Đã đăng xuất, trang trở về chế độ Công khai');
+}
+function openLogin() {
+  if (loginEl) return;
+  loginBack = document.activeElement;
+  const err = el('p', { class: 'err', role: 'alert', hidden: true }, 'Sai tài khoản hoặc mật khẩu.');
+  const tkIn = el('input', { class: 'input', id: 'lg-tk', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' });
+  const mkIn = el('input', { class: 'input', id: 'lg-mk', type: 'password', autocomplete: 'current-password' });
+  const vai = (cls, ten, mo) => el('li', {}, el('span', { class: 'login-dot ' + cls, 'aria-hidden': 'true' }), el('div', {}, el('strong', {}, ten), el('span', {}, mo)));
+  const giaiThich = el('ul', { class: 'role-list' },
+    vai('public', 'Công khai (không cần đăng nhập)', 'Xem bản đồ và thống kê các mô hình đã được xác minh, chủ cơ sở đồng ý công khai. Ẩn số điện thoại, ngày sinh, địa chỉ chi tiết, số tiền vay.'),
+    vai('youth', 'Thanh niên', 'Khai báo mô hình mới hoặc cập nhật hồ sơ của chính mình, thêm ảnh cơ sở. Chỉ xem đầy đủ hồ sơ của mình.'),
+    vai('manager', 'Cán bộ Đoàn', 'Xem tất cả hồ sơ kể cả hồ sơ chờ xác minh, xác minh hồ sơ, mục Điều hành, ghi nhật ký hỗ trợ, xuất dữ liệu.'));
+  let body;
+  if (role !== 'public' && auth) {
+    body = [el('h2', { id: 'lg-title' }, 'Tài khoản'),
+      el('div', { class: 'login-who' }, el('span', { class: 'login-dot ' + role, 'aria-hidden': 'true' }),
+        el('div', {}, el('strong', {}, auth.ten), el('span', {}, `Tài khoản: ${auth.tk} · Vai trò: ${VAI_TEN[role]}`))),
+      el('p', { class: 'notice notice-amber' }, 'Đây là đăng nhập dùng thử để xem thử các vai trò, chưa phải bảo mật thật.'),
+      giaiThich,
+      el('div', { class: 'login-act' },
+        el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeLogin }, 'Đóng'),
+        el('button', { class: 'btn btn-primary', type: 'button', onclick: dangXuat }, 'Đăng xuất'))];
+  } else {
+    const thu = (t) => el('button', { type: 'button', class: 'demo-acc', onclick: () => { tkIn.value = t.tk; mkIn.value = t.mk; err.hidden = true; } },
+      el('span', { class: 'login-dot ' + t.vai, 'aria-hidden': 'true' }), el('span', {}, el('strong', {}, VAI_TEN[t.vai]), el('code', {}, `${t.tk} / ${t.mk}`)), el('em', {}, 'Điền sẵn'));
+    body = [el('h2', { id: 'lg-title' }, 'Đăng nhập'),
+      el('p', { class: 'muted' }, 'Không đăng nhập vẫn xem được bản đồ ở chế độ Công khai. Mỗi vai trò làm được những việc sau:'),
+      giaiThich,
+      el('form', { class: 'login-form', onsubmit: (e) => { e.preventDefault(); if (!dangNhap(tkIn.value, mkIn.value)) { err.hidden = false; mkIn.select(); } } },
+        el('label', { class: 'field', for: 'lg-tk' }, 'Tài khoản'), tkIn,
+        el('label', { class: 'field', for: 'lg-mk' }, 'Mật khẩu'), mkIn,
+        err,
+        el('div', { class: 'login-act' },
+          el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeLogin }, 'Để sau'),
+          el('button', { class: 'btn btn-primary', type: 'submit' }, 'Đăng nhập'))),
+      el('div', { class: 'notice notice-amber login-demo' },
+        el('strong', {}, 'Tài khoản dùng thử'),
+        el('p', {}, 'Đây là đăng nhập dùng thử để anh chị xem thử từng vai trò, chưa phải bảo mật thật. Tài khoản riêng cho từng người sẽ có khi dữ liệu được chuyển lên máy chủ.'),
+        TK_THU.map(thu))];
+  }
+  loginEl = el('div', { class: 'login-wrap', onclick: (e) => { if (e.target === loginEl) closeLogin(); } },
+    el('div', { class: 'login-card glass', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lg-title' },
+      el('button', { class: 'x-btn login-x', type: 'button', 'aria-label': 'Đóng', onclick: closeLogin, html: ICON.x }),
+      body));
+  document.body.append(loginEl);
+  document.body.classList.add('no-scroll');
+  requestAnimationFrame(() => { if (loginEl) loginEl.classList.add('on'); });
+  const f = loginEl.querySelector('#lg-tk') || loginEl.querySelector('.login-act .btn-primary');
+  if (f) setTimeout(() => f.focus(), 60);
+}
+function closeLogin() {
+  if (!loginEl) return;
+  loginEl.remove(); loginEl = null;
+  document.body.classList.remove('no-scroll');
+  if (loginBack && loginBack.isConnected) loginBack.focus();
 }
 
 /* ---------- Bộ lọc dùng chung ---------- */
@@ -418,7 +528,7 @@ function viewTongQuan() {
     el('p', { class: 'hero-sub' }, 'Định vị từng mô hình sáng tạo, cảnh báo sớm điểm nghẽn và kết nối nguồn lực hỗ trợ tức thì cho tuổi trẻ Tây Đô.'),
     el('div', { class: 'hero-cta' },
       el('a', { class: 'btn btn-primary', href: '#ban-do' }, 'Khám phá Bản đồ số'),
-      role !== 'public' ? el('a', { class: 'btn btn-ghost', href: '#khai-bao' }, 'Khai báo / Cập nhật mô hình') : el('a', { class: 'btn btn-ghost', href: '#thong-ke' }, 'Xem thống kê')),
+      role !== 'public' ? el('a', { class: 'btn btn-ghost', href: '#khai-bao' }, role === 'youth' ? 'Cập nhật hồ sơ của tôi' : 'Khai báo / Cập nhật mô hình') : el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => openLogin() }, 'Đăng nhập để khai báo')),
     el('div', { class: 'hero-visual' },
       el('div', { class: 'hero-map', id: 'hero-map', 'aria-label': 'Bản đồ thu nhỏ TP. Cần Thơ' }),
       el('div', { class: 'float-cards' },
@@ -532,7 +642,7 @@ function filterPanel() {
     el('label', { class: 'field' }, 'Tìm kiếm', el('input', { class: 'input', type: 'search', value: loc.q, placeholder: 'Tên mô hình, sản phẩm, chủ cơ sở', oninput: debounce((e) => { loc.q = e.target.value; rerender(true); }, 250) })),
     selectFilter('Lĩnh vực', 'linh_vuc', S.LINH_VUC.map((x) => [x, x]), 'Tất cả lĩnh vực'),
     selectFilter('Xã, phường', 'xa_phuong', xa.map((x) => [x, x]), `Tất cả (${xa.length} xã, phường có mô hình)`),
-    isPublic() ? null : selectFilter('Vay vốn NHCSXH', 'vay', Object.entries(S.VAY), 'Tất cả'),
+    !isManager() ? null : selectFilter('Vay vốn NHCSXH', 'vay', Object.entries(S.VAY), 'Tất cả'),
     !isManager() ? null : selectFilter('Sức khỏe mô hình', 'suc_khoe', Object.entries(MUC), 'Tất cả'),
     hasFilter() ? el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { clearFilter(); rerender(); } }, 'Bỏ lọc') : null);
 }
@@ -936,15 +1046,21 @@ function tags(label, key, opts, req) {
 let wardList = [];
 function viewKhaiBao() {
   const mine = S.myId() ? S.get(S.myId()) : null;
-  if (!form) startForm(null);
+  // Thanh niên chỉ được sửa đúng hồ sơ của mình
+  if (!form || (role === 'youth' && (editingId || null) !== (mine ? mine.id : null))) startForm(mine ? mine.id : null);
+  const lichSu = mine ? el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => openDrawer(mine.id) }, `Xem lịch sử (${mine.lich_su.length} lần)`) : null;
   const chooser = el('article', { class: 'card', style: 'display:grid;gap:12px' },
-    el('h3', {}, 'Hồ sơ của tôi'),
-    el('p', { class: 'muted' }, 'Bản thử chưa có đăng nhập: chọn một hồ sơ để cập nhật như thanh niên đó, hoặc khai báo mô hình mới. Mỗi lần gửi được lưu thành một mốc lịch sử, không ghi đè mốc cũ.'),
-    el('div', { class: 'toolbar' },
-      el('select', { class: 'input', 'aria-label': 'Chọn hồ sơ', style: 'max-width:360px', onchange: (e) => { S.setMyId(e.target.value || null); startForm(e.target.value || null); rerender(); } },
-        el('option', { value: '' }, 'Khai báo mô hình mới'),
-        S.records().map((r) => el('option', { value: r.id, selected: r.id === S.myId() }, S.latest(r).ten_mo_hinh + (r.minh_hoa ? ' (minh họa)' : '')))),
-      mine ? el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => openDrawer(mine.id) }, `Xem lịch sử (${mine.lich_su.length} lần)`) : null),
+    role === 'youth'
+      ? [el('h3', {}, mine ? 'Hồ sơ của tôi: ' + S.latest(mine).ten_mo_hinh : 'Khai báo mô hình của tôi'),
+        el('p', { class: 'muted' }, mine ? `Chủ cơ sở ${S.latest(mine).ho_ten}. Bạn chỉ thấy và sửa được hồ sơ của mình. Mỗi lần gửi được lưu thành một mốc lịch sử, không ghi đè mốc cũ.` : 'Bạn chưa có hồ sơ. Điền phiếu bên dưới, gửi xong cán bộ Đoàn sẽ xác minh.'),
+        lichSu ? el('div', { class: 'toolbar' }, lichSu) : null]
+      : [el('h3', {}, 'Chọn hồ sơ để cập nhật'),
+        el('p', { class: 'muted' }, 'Cán bộ có thể chọn một hồ sơ để cập nhật thay thanh niên, hoặc khai báo mô hình mới. Mỗi lần gửi được lưu thành một mốc lịch sử, không ghi đè mốc cũ.'),
+        el('div', { class: 'toolbar' },
+          el('select', { class: 'input', 'aria-label': 'Chọn hồ sơ', style: 'max-width:360px', onchange: (e) => { S.setMyId(e.target.value || null); startForm(e.target.value || null); rerender(); } },
+            el('option', { value: '' }, 'Khai báo mô hình mới'),
+            S.records().map((r) => el('option', { value: r.id, selected: r.id === S.myId() }, S.latest(r).ten_mo_hinh + (r.minh_hoa ? ' (minh họa)' : '')))),
+          lichSu)],
     mine && mine.xac_minh === 'can_bo_sung' ? el('p', { class: 'notice notice-amber' }, 'Cán bộ yêu cầu bổ sung: ' + mine.ghi_chu_duyet) : null,
     mine ? el('div', { class: 'chips' }, el('span', { class: 'chip ' + (mine.xac_minh === 'da_xac_minh' ? 'chip-green' : 'chip-amber') }, S.XAC_MINH[mine.xac_minh]), hsBadge(health(mine)), el('span', { class: 'chip' }, `Cập nhật cuối ${ngay(S.lastTime(mine))}`)) : null);
 
@@ -1078,19 +1194,16 @@ async function boot() {
   try { const dr = JSON.parse(localStorage.getItem(DRAFT) || '{}'); S.gcPhotos((dr.anh || []).map((a) => a.id)); } catch (e) { /* bản nháp hỏng: bỏ qua */ }
   S.onQuota(() => toast('Bộ nhớ trình duyệt đã đầy nên chưa lưu được. Hãy xóa bớt ảnh cũ hoặc xuất bản sao lưu.'));
   wardList = await fetch('data/xa-phuong.json').then((r) => r.json()).catch(() => []);
+  // Hồ sơ của tài khoản Thanh niên dùng thử: giữ liên kết khi tải lại trang
+  if (role === 'youth' && !S.myId()) { const id = localStorage.getItem(YOUTH_LINK) || auth.ho_so; if (S.get(id)) S.setMyId(id); }
   S.onChange(() => rerender());
-  document.querySelectorAll('#role-seg button').forEach((b) => b.addEventListener('click', () => {
-    role = b.dataset.role; localStorage.setItem('ct_role', role);
-    mauTheo = role === 'manager' ? 'suc_khoe' : 'linh_vuc';
-    if (role === 'public') { loc.vay = ''; loc.suc_khoe = ''; }
-    if (drawerId) closeDrawer();
-    if (!navVisible().some((v) => v.id === location.hash.slice(1))) location.hash = 'tong-quan';
-    rerender();
-    toast(role === 'manager' ? 'Góc nhìn Cán bộ: thấy đầy đủ hồ sơ' : role === 'youth' ? 'Góc nhìn Thanh niên: khai báo và cập nhật phiếu' : 'Chế độ Công khai: ẩn thông tin cá nhân');
-  }));
-  window.addEventListener('hashchange', () => { rerender(); window.scrollTo({ top: 0 }); });
+  $('#btn-login').addEventListener('click', openLogin);
+  // Mở liên kết tới mục cần đăng nhập (Khai báo, Điều hành) khi chưa đăng nhập: hiện màn đăng nhập
+  const canDangNhap = () => { const h = location.hash.slice(1); if (role === 'public' && VIEWS.some((v) => v.id === h && v.role)) openLogin(); };
+  window.addEventListener('hashchange', () => { canDangNhap(); rerender(); window.scrollTo({ top: 0 }); });
   $('#scrim').addEventListener('click', closeDrawer);
   document.addEventListener('keydown', (e) => {
+    if (loginEl) { if (e.key === 'Escape') closeLogin(); return; }
     if (lb) { if (e.key === 'Escape') closeLightbox(); else if (e.key === 'ArrowRight') lb.buoc(1); else if (e.key === 'ArrowLeft') lb.buoc(-1); return; }
     if (e.key !== 'Escape') return;
     if (drawerId) closeDrawer(); else if (sum) closeSummary();
@@ -1115,6 +1228,7 @@ async function boot() {
   window.addEventListener('online', net); window.addEventListener('offline', net); net();
 
   rerender();
+  canDangNhap();
   const sid = params.get('startup');
   if (sid && S.get(sid)) setTimeout(() => openDrawer(sid), 300);
 }

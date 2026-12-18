@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bản đồ số Thanh niên khởi nghiệp Cần Thơ</title>
-<meta name="description" content="Bản đồ số và thống kê tình hình khởi nghiệp của thanh niên thành phố Cần Thơ: 3 góc nhìn Cán bộ, Thanh niên, Công khai.">
+<meta name="description" content="Bản đồ số và thống kê tình hình khởi nghiệp của thanh niên thành phố Cần Thơ: xem công khai, thanh niên và cán bộ Đoàn đăng nhập để khai báo, quản lý.">
 <meta name="theme-color" content="#0071E3">
 <link rel="icon" href="img/logo-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="img/logo-192.png" sizes="192x192" type="image/png">
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
-<link rel="stylesheet" href="css/app.css?v=11">
+<link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body>
 <a class="skip" href="#noi-dung">Bỏ qua, tới nội dung chính</a>
@@ -28,11 +28,7 @@
       <span>Khởi nghiệp Cần Thơ</span>
     </a>
     <nav class="nav-links" aria-label="Mục chính" id="nav-links"></nav>
-    <div class="seg" role="group" aria-label="Góc nhìn" id="role-seg">
-      <button type="button" data-role="manager">Cán bộ</button>
-      <button type="button" data-role="youth">Thanh niên</button>
-      <button type="button" data-role="public">Công khai</button>
-    </div>
+    <button class="login-btn" type="button" id="btn-login" aria-haspopup="dialog">Đăng nhập</button>
     <div class="settings">
       <button class="round-btn glass" type="button" id="btn-settings" aria-label="Cài đặt" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
@@ -67,6 +63,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script type="module" src="js/app.js?v=7"></script>
+<script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>
