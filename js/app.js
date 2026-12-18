@@ -1,5 +1,6 @@
 // Bản đồ số Thanh niên khởi nghiệp Cần Thơ: 3 góc nhìn Cán bộ / Thanh niên / Công khai
-import * as S from './store.js?v=4';
+import * as S from './store.js?v=5';
+import { nenAnh, dungLuong, GIOI_HAN_KB } from './imageCompress.js?v=1';
 
 /* ---------- Tiện ích ---------- */
 function el(tag, attrs = {}, ...kids) {
@@ -52,6 +53,9 @@ function toast(msg) {
 const ICON = {
   check: '<svg class="verified" viewBox="0 0 24 24" aria-label="Đã xác minh" role="img"><path fill="currentColor" d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="M8 12.2l2.6 2.6L16 9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>',
+  route: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
 };
 
 /* ---------- Điểm sức khỏe mô hình (0–100) ---------- */
@@ -151,29 +155,251 @@ function nenBanDo(map, kieu = 'sang') {
   layers[kieu].addTo(map);
   return layers;
 }
-function pinIcon(color) {
-  return L.divIcon({ className: '', html: `<div class="pin" style="background:${color}"><i></i></div>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] });
+// Ghim có vùng chạm 44×44 (dễ bấm trên điện thoại); sel = đang chọn: phóng to và có vòng sáng
+function pinIcon(color, sel = false) {
+  return L.divIcon({ className: 'pin-ic', html: `<div class="pin-hit${sel ? ' sel' : ''}"><span class="ring"></span><div class="pin" style="background:${color}"><i></i></div></div>`, iconSize: [44, 44], iconAnchor: [22, 38] });
+}
+function dotIcon(color, sel = false) {
+  return L.divIcon({ className: 'pin-ic', html: `<div class="dot-hit${sel ? ' sel' : ''}"><span class="ring"></span><span class="hdot" style="background:${color}"></span></div>`, iconSize: [36, 36], iconAnchor: [18, 18] });
 }
 const coViTri = (d) => typeof d.vi_do === 'number' && typeof d.kinh_do === 'number';
 
 let me = null; // vị trí của tôi
-function popupNode(rec) {
-  const d = S.latest(rec), h = health(rec), pub = !canSee(rec);
+/* ---------- Thẻ tóm tắt khi bấm vào ghim ---------- */
+const LV_SVG = [
+  '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7"/>',
+  '<path d="M7 9h10l-1 11H8zM6 9h12M9 4h6v5H9z"/>',
+  '<path d="M3 12c3-4 8-5 12-3l5-3v12l-5-3c-4 2-9 1-12-3z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/>',
+  '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  '<path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+  '<path d="M4 10h16l-2 10H6zM8 10l4-6 4 6"/>',
+  '<circle cx="7" cy="7" r="2"/><circle cx="17" cy="7" r="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+];
+const lvIcon = (lv) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LV_SVG[S.LINH_VUC.indexOf(lv)] || LV_SVG[7]}</svg>`;
+const phTag = (r) => { const n = S.photos(r).length; return n ? el('span', { class: 'ph-tag', title: `Có ${n} ảnh cơ sở`, 'aria-label': `Có ${n} ảnh cơ sở`, html: ICON.cam + n }) : null; };
+
+function thumbNode(rec, d) {
+  const ps = S.photos(rec);
+  if (ps.length) {
+    return el('button', { class: 'sum-thumb has-img', type: 'button', 'aria-label': `Xem ${ps.length} ảnh cơ sở`, onclick: () => openLightbox(ps, 0) },
+      el('img', { src: S.photoUrl(ps[0].id), alt: ps[0].chu_thich ? `${ps[0].chu_thich}, ${d.ten_mo_hinh}` : `Ảnh cơ sở ${d.ten_mo_hinh}`, decoding: 'async' }),
+      ps.length > 1 ? el('span', { class: 'sum-n' }, `${ps.length} ảnh`) : null);
+  }
+  const c = mauLV(d.linh_vuc);
+  return el('div', { class: 'sum-thumb', style: `background:${c};background:linear-gradient(145deg, color-mix(in srgb, ${c} 45%, #fff), ${c})`, html: lvIcon(d.linh_vuc) });
+}
+function summaryNode(rec, hero) {
+  const d = S.latest(rec), pub = !canSee(rec);
+  const coVay = d.vay_nhcsxh && d.vay_nhcsxh !== 'chua_co_nhu_cau';
+  const hienTien = coVay && !pub && d.so_tien_vay;
   const kc = me && coViTri(d) ? km(me, { lat: d.vi_do, lng: d.kinh_do }) : null;
-  const vay = S.VAY[d.vay_nhcsxh] + (!pub && d.so_tien_vay && d.vay_nhcsxh !== 'chua_co_nhu_cau' ? ` · ${tien(d.so_tien_vay)}` : '');
-  return el('div', { class: 'pop' },
-    el('div', { class: 'chips', style: 'margin-bottom:6px' }, isManager() ? hsBadge(h) : null, rec.minh_hoa ? el('span', { class: 'chip chip-amber' }, 'Minh họa') : null),
-    el('h4', { html: `${esc(d.ten_mo_hinh)} ${rec.xac_minh === 'da_xac_minh' ? ICON.check : ''}` }),
-    el('dl', { class: 'kv' },
-      el('dt', {}, 'Chủ cơ sở'), el('dd', {}, d.ho_ten + (d.chuc_vu ? `, ${d.chuc_vu}` : '')),
-      el('dt', {}, 'Xã, phường'), el('dd', {}, d.xa_phuong),
-      el('dt', {}, 'Lĩnh vực'), el('dd', {}, d.linh_vuc),
-      el('dt', {}, 'Vốn đầu tư'), el('dd', { class: 'num' }, tien(d.von_dau_tu)),
-      el('dt', {}, 'Vay NHCSXH'), el('dd', {}, vay),
-      kc != null ? [el('dt', {}, 'Cách bạn'), el('dd', { class: 'num' }, `${kc.toFixed(1).replace('.', ',')} km`)] : null),
-    el('div', { class: 'row' },
+  const stat = (k, v, sub) => el('div', { class: 'sum-stat' }, el('small', {}, k), el('strong', {}, v), sub ? el('span', {}, sub) : null);
+  return el('div', { class: 'sum-in' },
+    el('div', { class: 'sum-top' }, thumbNode(rec, d),
+      el('div', { class: 'sum-head' },
+        el('div', { class: 'chips' },
+          d.giai_doan ? el('span', { class: 'chip' }, el('i', { class: 'dot', style: `background:${MAU_GD[d.giai_doan] || '#64748B'}` }), d.giai_doan) : null,
+          isManager() ? hsBadge(health(rec)) : null,
+          isManager() && rec.xac_minh !== 'da_xac_minh' ? el('span', { class: 'chip chip-amber' }, S.XAC_MINH[rec.xac_minh]) : null,
+          rec.minh_hoa ? el('span', { class: 'chip chip-amber' }, 'Minh họa') : null),
+        el('h3', { id: 'sum-title', html: `${esc(d.ten_mo_hinh)} ${rec.xac_minh === 'da_xac_minh' ? ICON.check : ''}` }),
+        el('p', { class: 'sum-meta' }, [d.ho_ten, d.xa_phuong, d.linh_vuc].filter(Boolean).join(' • ')))),
+    d.san_pham ? el('p', { class: 'sum-sp' }, d.san_pham) : null,
+    el('div', { class: 'sum-stats' },
+      stat('Quy mô đầu tư', tien(d.von_dau_tu)),
+      stat('Vay NHCSXH', hienTien ? tien(d.so_tien_vay) : S.VAY[d.vay_nhcsxh] || '—', hienTien ? S.VAY[d.vay_nhcsxh] : coVay && pub ? 'Số tiền không công khai' : null)),
+    el('p', { class: 'sum-date' }, `Cập nhật ${ngay(S.lastTime(rec))}${kc != null ? ` · cách bạn ${kc.toFixed(1).replace('.', ',')} km` : ''}`),
+    el('div', { class: 'sum-acts' },
       el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => openDrawer(rec.id) }, 'Xem thêm'),
-      coViTri(d) ? el('a', { class: 'btn btn-ghost btn-sm', href: `https://www.google.com/maps/dir/?api=1&destination=${d.vi_do},${d.kinh_do}`, target: '_blank', rel: 'noopener' }, 'Chỉ đường') : null));
+      coViTri(d) ? el('a', { class: 'btn btn-ghost btn-sm', href: `https://www.google.com/maps/dir/?api=1&destination=${d.vi_do},${d.kinh_do}`, target: '_blank', rel: 'noopener' }, el('span', { class: 'ico', html: ICON.route }), 'Chỉ đường') : null,
+      hero ? el('button', { class: 'btn btn-plain btn-sm', type: 'button', onclick: () => { focusId = rec.id; closeSummary(); location.hash = 'ban-do'; } }, 'Mở bản đồ đầy đủ') : null));
+}
+
+let sum = null, heroMap = null;
+function closeSummary(ngayLapTuc) {
+  if (!sum) return;
+  const s = sum; sum = null;
+  try { s.sel(false); } catch (e) { /* ghim đã bị gỡ */ }
+  if (s.host) s.host.classList.remove('sum-on');
+  s.node.classList.remove('on');
+  if (s.mobile && ngayLapTuc !== true) setTimeout(() => s.node.remove(), 280); else s.node.remove();
+}
+function openSummary(rec, o) {
+  if (sum && sum.id === rec.id && sum.map === o.map) { if (o.center) giuTrongTam(o.map, o.marker.getLatLng(), sum.node, sum.mobile, true); return; }
+  closeSummary(true);
+  const mobile = window.innerWidth < 768;
+  const node = el('div', { class: (mobile ? 'sum-sheet' : 'sum-card') + ' glass', role: 'dialog', 'aria-labelledby': 'sum-title' },
+    mobile ? el('div', { class: 'sum-grab', 'aria-hidden': 'true' }, el('span')) : null,
+    el('button', { class: 'x-btn sum-x', type: 'button', 'aria-label': 'Đóng thẻ tóm tắt', html: ICON.x, onclick: () => closeSummary() }),
+    summaryNode(rec, o.hero));
+  (mobile ? document.body : o.host).append(node);
+  o.host.classList.add('sum-on');
+  o.sel(true);
+  sum = { id: rec.id, node, host: o.host, mobile, map: o.map, sel: o.sel };
+  if (mobile) keoDong(node);
+  requestAnimationFrame(() => {
+    node.classList.add('on');
+    giuTrongTam(o.map, o.marker.getLatLng(), node, mobile, o.center);
+    if (!mobile) node.querySelector('.sum-x').focus({ preventScroll: true });
+  });
+}
+// Vuốt xuống ở tay nắm để đóng thẻ (điện thoại)
+function keoDong(node) {
+  const grab = node.querySelector('.sum-grab');
+  let y0 = null, dy = 0;
+  grab.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; grab.setPointerCapture(e.pointerId); node.style.transition = 'none'; });
+  grab.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); node.style.transform = `translateY(${dy}px)`; });
+  const tha = () => { if (y0 == null) return; y0 = null; node.style.transition = ''; node.style.transform = ''; if (dy > 70) closeSummary(); };
+  grab.addEventListener('pointerup', tha); grab.addEventListener('pointercancel', tha);
+}
+// Dời bản đồ vừa đủ để thẻ không che ghim. center: đưa ghim vào giữa phần còn trống.
+function giuTrongTam(map, ll, node, mobile, center) {
+  if (!map || !map.getContainer().isConnected) return;
+  map.invalidateSize({ pan: false });
+  const box = map.getContainer(), W = box.clientWidth, H = box.clientHeight;
+  let r;
+  if (mobile) {
+    const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'), 10) || 52;
+    const day = window.innerHeight - node.offsetHeight;
+    const vung = () => { const mr = box.getBoundingClientRect(); return { x0: 0, x1: W, y0: Math.max(0, navH - mr.top), y1: Math.min(H, day - mr.top) }; };
+    r = vung();
+    if (r.y1 - r.y0 < 170) {
+      const mr = box.getBoundingClientRect();
+      window.scrollBy({ top: mr.top - navH - 8, behavior: 'instant' });
+      r = vung();
+    }
+  } else {
+    const cl = node.offsetLeft, ct = node.offsetTop;
+    r = cl > 220 ? { x0: 0, y0: 0, x1: cl - 12, y1: H } : { x0: 0, y0: 0, x1: W, y1: Math.max(120, ct - 12) };
+  }
+  const p = map.latLngToContainerPoint(ll);
+  const lx = 30, lt = 56, ld = 18; // chừa chỗ cho thân ghim phía trên điểm neo
+  const kep = (v, a, b) => (b < a ? (a + b) / 2 : Math.min(Math.max(v, a), b));
+  const tx = center ? (r.x0 + r.x1) / 2 : kep(p.x, r.x0 + lx, r.x1 - lx);
+  const ty = center ? (r.y0 + r.y1) / 2 + 16 : kep(p.y, r.y0 + lt, r.y1 - ld);
+  if (Math.abs(p.x - tx) > 1 || Math.abs(p.y - ty) > 1) map.panBy([p.x - tx, p.y - ty], { animate: true, duration: 0.35 });
+}
+
+/* ---------- Xem ảnh phóng to ---------- */
+let lb = null;
+function openLightbox(list, i) {
+  closeLightbox();
+  if (!list.length) return;
+  const node = el('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Xem ảnh cơ sở' });
+  lb = { node, list, i, back: document.activeElement };
+  const ve = () => {
+    const a = list[lb.i];
+    node.replaceChildren(
+      el('figure', {}, el('img', { src: S.photoUrl(a.id), alt: a.chu_thich || 'Ảnh cơ sở' }),
+        el('figcaption', {}, [a.chu_thich, list.length > 1 ? `${lb.i + 1}/${list.length}` : '', a.luc ? `chụp ngày ${ngay(a.luc)}` : ''].filter(Boolean).join(' · '))),
+      el('button', { class: 'x-btn lb-x', type: 'button', 'aria-label': 'Đóng ảnh', html: ICON.x, onclick: closeLightbox }),
+      list.length > 1 ? el('button', { class: 'lb-nav lb-prev', type: 'button', 'aria-label': 'Ảnh trước', onclick: () => lb.buoc(-1) }, '‹') : null,
+      list.length > 1 ? el('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': 'Ảnh sau', onclick: () => lb.buoc(1) }, '›') : null);
+  };
+  lb.buoc = (k) => { lb.i = (lb.i + k + list.length) % list.length; ve(); };
+  node.addEventListener('click', (e) => { if (e.target === node || e.target.tagName === 'FIGURE') closeLightbox(); });
+  ve();
+  document.body.append(node);
+  requestAnimationFrame(() => { node.classList.add('on'); const x = node.querySelector('.lb-x'); if (x) x.focus(); });
+}
+function closeLightbox() {
+  if (!lb) return;
+  const { node, back } = lb; lb = null;
+  node.remove();
+  if (back && back.isConnected) back.focus({ preventScroll: true });
+}
+
+/* ---------- Thêm ảnh cơ sở (tự nén nhẹ) ---------- */
+const CHU_THICH = ['Mặt tiền', 'Sản phẩm', 'Khu sản xuất'];
+const giam = (a) => (a.truoc ? Math.max(0, Math.round((1 - a.sau / a.truoc) * 100)) : 0);
+// o: { list (sửa trực tiếp), max, onChange(list), hoiXoa, lost() khi khung đã bị vẽ lại }
+function photoPicker(o) {
+  const box = el('div', { class: 'ph-pick' });
+  let busy = 0;
+  const oFile = (multi, cam, thay) => el('input', { class: 'ph-file', type: 'file', accept: 'image/*', multiple: multi || null, capture: cam ? 'environment' : null, tabindex: '-1',
+    onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; them(fs, thay); } });
+  const goiY = () => CHU_THICH.find((c) => !o.list.some((a) => a.chu_thich === c)) || '';
+  async function them(fs, thay) {
+    fs = fs.filter(Boolean);
+    if (!fs.length) return;
+    if (thay == null) {
+      const con = o.max - o.list.length - busy;
+      if (con <= 0) { toast(`Đã đủ ${o.max} ảnh. Bấm "Đổi ảnh" để thay một ảnh.`); return; }
+      if (fs.length > con) { toast(`Chỉ lấy thêm ${con} ảnh, tối đa ${o.max} ảnh.`); fs = fs.slice(0, con); }
+    } else fs = fs.slice(0, 1);
+    let doi = false;
+    for (const f of fs) {
+      busy++; ve();
+      try {
+        const r = await nenAnh(f);
+        const id = await S.putPhoto(r.blob);
+        const cu = thay != null ? o.list.find((a) => a.id === thay) : null;
+        const item = { id, chu_thich: cu ? cu.chu_thich : goiY(), luc: new Date().toISOString(), truoc: r.truoc, sau: r.sau };
+        if (cu) o.list.splice(o.list.indexOf(cu), 1, item); else o.list.push(item);
+        doi = true;
+        toast(`Đã nén ảnh: ${dungLuong(r.truoc)} → ${dungLuong(r.sau)} (giảm ${giam(item)}%)`);
+      } catch (e) {
+        toast(e && e.message ? e.message : 'Không đọc được ảnh này, hãy thử ảnh khác.');
+      }
+      busy--;
+      if (box.isConnected) ve();
+    }
+    if (doi) o.onChange(o.list);
+    if (!box.isConnected && o.lost) o.lost();
+  }
+  function xoa(a) {
+    if (o.hoiXoa && !confirm('Xóa ảnh này khỏi hồ sơ?')) return;
+    o.list.splice(o.list.indexOf(a), 1);
+    o.onChange(o.list);
+    if (box.isConnected) ve();
+  }
+  function ve() {
+    const con = o.max - o.list.length - busy, full = con <= 0;
+    const nut = (cls, icon, text, cam) => el('label', { class: `btn ${cls} btn-sm ph-btn${full ? ' is-off' : ''}`, 'aria-disabled': full ? 'true' : null },
+      el('span', { class: 'ico', html: icon }), text, full ? null : oFile(!cam, cam, null));
+    box.replaceChildren(
+      el('div', { class: 'ph-acts' }, nut('btn-primary', ICON.cam, 'Chụp ảnh', true), nut('btn-ghost', ICON.img, 'Chọn từ máy', false),
+        el('span', { class: 'ph-hint' }, full ? `Đã đủ ${o.max} ảnh` : `Còn thêm được ${con} ảnh. Ảnh tự thu nhỏ còn khoảng ${GIOI_HAN_KB} KB.`)),
+      o.list.length || busy ? el('ul', { class: 'ph-list' },
+        o.list.map((a) => el('li', { class: 'ph-item' },
+          el('div', { class: 'ph-thumb' },
+            el('button', { type: 'button', class: 'ph-zoom', 'aria-label': `Phóng to ảnh${a.chu_thich ? ' ' + a.chu_thich : ''}`, onclick: () => openLightbox(o.list, o.list.indexOf(a)) },
+              el('img', { src: S.photoUrl(a.id), alt: a.chu_thich || 'Ảnh cơ sở' })),
+            el('button', { type: 'button', class: 'ph-del', 'aria-label': 'Xóa ảnh này', html: ICON.x, onclick: () => xoa(a) })),
+          el('div', { class: 'ph-meta' },
+            el('div', { class: 'chips', role: 'group', 'aria-label': 'Chú thích ảnh' }, CHU_THICH.map((c) => el('button', { type: 'button', class: 'chip' + (a.chu_thich === c ? ' chip-blue' : ''), 'aria-pressed': String(a.chu_thich === c),
+              onclick: () => { a.chu_thich = a.chu_thich === c ? '' : c; o.onChange(o.list); if (box.isConnected) ve(); } }, c))),
+            el('div', { class: 'ph-row' },
+              a.truoc ? el('span', { class: 'ph-badge' }, `${dungLuong(a.truoc)} → ${dungLuong(a.sau)} (giảm ${giam(a)}%)`) : null,
+              el('label', { class: 'btn btn-plain btn-sm ph-swap' }, 'Đổi ảnh', oFile(false, false, a.id)))))),
+        Array.from({ length: busy }, () => el('li', { class: 'ph-item ph-busy', role: 'status' },
+          el('div', { class: 'ph-thumb' }, el('span', { class: 'spin', 'aria-hidden': 'true' })),
+          el('div', { class: 'ph-meta' }, el('strong', {}, 'Đang tối ưu dung lượng…'), el('span', { class: 'ph-hint' }, 'Ảnh được thu nhỏ để nhẹ dữ liệu'))))) :
+        el('p', { class: 'ph-drop' }, 'Chưa có ảnh. Có thể chụp mặt tiền, sản phẩm hoặc khu sản xuất', el('span', { class: 'ph-dd' }, ', hoặc kéo thả ảnh vào khung này'), '.'));
+  }
+  box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('drag'); });
+  box.addEventListener('dragleave', (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove('drag'); });
+  box.addEventListener('drop', (e) => { e.preventDefault(); box.classList.remove('drag'); them([...(e.dataTransfer ? e.dataTransfer.files : [])], null); });
+  ve();
+  return box;
+}
+
+// Nhóm "Hình ảnh thực tế" trong ngăn hồ sơ
+let suaAnh = false;
+function photoGroup(rec) {
+  const ps = S.photos(rec), sua = canSee(rec);
+  if (!ps.length && !sua) return null;
+  const dangSua = suaAnh && sua;
+  return el('div', { class: 'group' },
+    el('div', { class: 'ph-ghead' }, el('h4', {}, 'Hình ảnh thực tế cơ sở'),
+      dangSua ? el('button', { class: 'btn btn-plain btn-sm', type: 'button', onclick: () => { suaAnh = false; renderDrawer(); } }, 'Xong') : null),
+    el('div', { class: 'ph-wrap' },
+      dangSua ? photoPicker({ list: ps.map((a) => ({ ...a })), max: 3, hoiXoa: true, onChange: (l) => S.setPhotos(rec.id, l) })
+        : [ps.length ? el('div', { class: 'ph-grid' }, ps.map((a, i) => el('button', { type: 'button', class: 'ph-g', 'aria-label': `Phóng to ảnh${a.chu_thich ? ' ' + a.chu_thich : ''}`, onclick: () => openLightbox(ps, i) },
+            el('img', { src: S.photoUrl(a.id), alt: a.chu_thich || 'Ảnh cơ sở', decoding: 'async' }), a.chu_thich ? el('span', {}, a.chu_thich) : null)))
+            : el('p', { class: 'ph-empty' }, 'Chưa có ảnh cơ sở.'),
+          sua ? el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { suaAnh = true; renderDrawer(); } }, '+ Cập nhật ảnh cơ sở') : null]));
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -274,9 +500,18 @@ function viewTongQuan() {
     const box = v.querySelector('#hero-map');
     if (!box.isConnected || box._leaflet_id) return;
     const m = L.map(box, { zoomControl: false, scrollWheelZoom: false, attributionControl: true, minZoom: 8 });
+    heroMap = m;
     nenBanDo(m);
     m.fitBounds(PHAM_VI);
-    rs.forEach((r) => { const d = S.latest(r); if (coViTri(d)) L.circleMarker([d.vi_do, d.kinh_do], { radius: 6, color: '#fff', weight: 2, fillColor: mauLV(d.linh_vuc), fillOpacity: 1 }).addTo(m); });
+    const host = box.closest('.hero-visual');
+    rs.forEach((r) => {
+      const d = S.latest(r);
+      if (!coViTri(d)) return;
+      const c = mauLV(d.linh_vuc);
+      const mk = L.marker([d.vi_do, d.kinh_do], { icon: dotIcon(c), title: d.ten_mo_hinh, keyboard: true }).addTo(m);
+      mk.on('click', () => openSummary(r, { map: m, marker: mk, host, hero: true, sel: (on) => { mk.setIcon(dotIcon(c, on)); mk.setZIndexOffset(on ? 1000 : 0); } }));
+    });
+    m.on('click', closeSummary);
   });
   return v;
 }
@@ -328,7 +563,7 @@ function viewBanDo() {
     const d = S.latest(r);
     return el('li', {}, el('button', { type: 'button', onclick: () => flyTo(r.id) },
       el('strong', { html: `${esc(d.ten_mo_hinh)} ${r.xac_minh === 'da_xac_minh' ? ICON.check : ''}` }),
-      el('small', {}, `${d.xa_phuong} · ${d.linh_vuc}`),
+      el('small', {}, `${d.xa_phuong} · ${d.linh_vuc}`, phTag(r)),
       !isManager() ? null : el('span', { class: 'chips' }, hsBadge(health(r)), r.xac_minh !== 'da_xac_minh' ? el('span', { class: 'chip chip-amber' }, S.XAC_MINH[r.xac_minh]) : null)));
   }));
   if (!rs.length) list.append(el('li', { class: 'muted', style: 'padding:12px;color:var(--text-secondary)' }, 'Không có mô hình nào khớp bộ lọc.'));
@@ -352,14 +587,15 @@ function drawMap(rs, box) {
   rs.forEach((r) => {
     const d = S.latest(r);
     if (!coViTri(d)) return;
-    const m = L.marker([d.vi_do, d.kinh_do], { icon: pinIcon(mauGhim(r)), title: d.ten_mo_hinh, keyboard: true });
-    m.bindPopup(() => popupNode(r), { maxWidth: 300 });
+    const c = mauGhim(r);
+    const m = L.marker([d.vi_do, d.kinh_do], { icon: pinIcon(c), title: d.ten_mo_hinh, keyboard: true });
+    m.__mo = (center) => openSummary(r, { map, marker: m, host: box.closest('.map-main'), center, sel: (on) => { m.setIcon(pinIcon(c, on)); m.setZIndexOffset(on ? 1000 : 0); } });
+    m.on('click', () => m.__mo(false));
     markers.set(r.id, m);
     cum.addLayer(m);
   });
   map.addLayer(cum);
-  const vo = box.closest('.map-main');
-  if (vo) { map.on('popupopen', () => vo.classList.add('popup-on')); map.on('popupclose', () => vo.classList.remove('popup-on')); }
+  map.on('click', closeSummary);
   if (me) L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16] }) }).addTo(map);
   if (hasFilter() && markers.size) map.fitBounds(L.latLngBounds([...markers.values()].map((m) => m.getLatLng())).pad(0.3), { maxZoom: 14 });
   // Chú giải
@@ -372,8 +608,8 @@ function drawMap(rs, box) {
 function flyTo(id) {
   const m = markers.get(id);
   if (!m || !mapRef) { openDrawer(id); return; }
-  drawMap.cum.zoomToShowLayer(m, () => { mapRef.panTo(m.getLatLng()); m.openPopup(); });
-  if (window.innerWidth < 900) $('#ban-do').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (window.innerWidth < 900) $('#ban-do').scrollIntoView({ behavior: 'instant', block: 'start' });
+  drawMap.cum.zoomToShowLayer(m, () => m.__mo(true));
 }
 function locateMe() {
   if (!navigator.geolocation) { toast('Trình duyệt không hỗ trợ định vị'); return; }
@@ -390,6 +626,7 @@ let drawerTab = 'ho-so';
 let drawerId = null;
 let lastFocus = null;
 function openDrawer(id) {
+  if (id !== drawerId) suaAnh = false;
   drawerId = id; drawerTab = 'ho-so';
   lastFocus = document.activeElement;
   renderDrawer();
@@ -421,6 +658,7 @@ function renderDrawer() {
         el('div', { style: 'padding:6px 16px 14px' }, el('div', { class: 'chips' }, hsBadge(h), el('span', { class: 'chip' }, MUC[h.level]), el('span', { class: 'chip ' + (rec.xac_minh === 'da_xac_minh' ? 'chip-green' : 'chip-amber') }, S.XAC_MINH[rec.xac_minh])),
           el('ul', { class: 'reason-list' }, el('li', {}, 'Điểm nền 60'), h.reasons.map((x) => el('li', {}, x))),
           rec.ghi_chu_duyet ? el('p', { class: 'notice notice-amber', style: 'margin-top:10px' }, 'Yêu cầu bổ sung: ' + rec.ghi_chu_duyet) : null)),
+      photoGroup(rec),
       el('div', { class: 'group' }, el('h4', {}, '1. Thông tin thanh niên'), el('dl', {},
         row('Họ và tên', d.ho_ten),
         row('Chức vụ trong cơ sở', d.chuc_vu || '—'),
@@ -554,7 +792,7 @@ function viewThongKe() {
     el('tbody', {}, rows.map((r) => {
       const d = S.latest(r);
       return el('tr', {},
-        el('td', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); openDrawer(r.id); } }, d.ten_mo_hinh), el('br'), el('small', { style: 'color:var(--text-secondary)' }, d.ho_ten)),
+        el('td', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); openDrawer(r.id); } }, d.ten_mo_hinh), phTag(r), el('br'), el('small', { style: 'color:var(--text-secondary)' }, d.ho_ten)),
         el('td', { 'data-l': 'Địa bàn' }, d.xa_phuong), el('td', { 'data-l': 'Lĩnh vực' }, d.linh_vuc),
         pub ? null : el('td', { class: 'n', 'data-l': 'Sức khỏe' }, hsBadge(health(r))),
         el('td', { class: 'n', 'data-l': 'Vốn' }, tien(d.von_dau_tu)),
@@ -593,8 +831,8 @@ function viewThongKe() {
 }
 function xuatCSV(rows) {
   const pub = !isManager();
-  const head = ['Mô hình', 'Chủ cơ sở', 'Xã, phường', 'Lĩnh vực', 'Giai đoạn', 'Vốn đầu tư (triệu đồng)', 'Vay NHCSXH', ...(pub ? [] : ['Số tiền vay (triệu đồng)', 'Số điện thoại', 'Điểm sức khỏe', 'Xác minh']), 'Cập nhật cuối'];
-  const lines = rows.map((r) => { const d = S.latest(r); return [d.ten_mo_hinh, d.ho_ten, d.xa_phuong, d.linh_vuc, d.giai_doan, d.von_dau_tu, S.VAY[d.vay_nhcsxh], ...(pub ? [] : [d.so_tien_vay ?? '', d.sdt, health(r).score, S.XAC_MINH[r.xac_minh]]), ngay(S.lastTime(r))]; });
+  const head = ['Mô hình', 'Chủ cơ sở', 'Xã, phường', 'Lĩnh vực', 'Giai đoạn', 'Vốn đầu tư (triệu đồng)', 'Vay NHCSXH', ...(pub ? [] : ['Số tiền vay (triệu đồng)', 'Số điện thoại', 'Điểm sức khỏe', 'Xác minh']), 'Ảnh thực tế', 'Cập nhật cuối'];
+  const lines = rows.map((r) => { const d = S.latest(r); return [d.ten_mo_hinh, d.ho_ten, d.xa_phuong, d.linh_vuc, d.giai_doan, d.von_dau_tu, S.VAY[d.vay_nhcsxh], ...(pub ? [] : [d.so_tien_vay ?? '', d.sdt, health(r).score, S.XAC_MINH[r.xac_minh]]), (r.anh || []).length ? `${r.anh.length} ảnh` : '', ngay(S.lastTime(r))]; });
   const csv = '\uFEFF' + [head, ...lines].map((l) => l.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: 'thong-ke-khoi-nghiep-can-tho.csv' });
   document.body.append(a); a.click(); a.remove();
@@ -644,14 +882,15 @@ function viewDieuHanh() {
 const DRAFT = 'ct_youth_draft_v2';
 let step = 1, form = null, editingId = null, wizErr = '';
 function blankForm() {
-  return { ho_ten: '', sdt: '', ngay_sinh: '', chuc_vu: '', xa_phuong: '', dia_chi: '', vi_do: null, kinh_do: null, ten_mo_hinh: '', loai_hinh: '', linh_vuc: '', giai_doan: '', san_pham: '', von_dau_tu: '', vay_nhcsxh: '', so_tien_vay: '', thuan_loi: [], thuan_loi_khac: '', kho_khan: [], kho_khan_khac: '', kien_nghi: [], kien_nghi_khac: '', dong_y_cong_khai: false, ghi_chu: '' };
+  return { ho_ten: '', sdt: '', ngay_sinh: '', chuc_vu: '', xa_phuong: '', dia_chi: '', vi_do: null, kinh_do: null, ten_mo_hinh: '', loai_hinh: '', linh_vuc: '', giai_doan: '', san_pham: '', von_dau_tu: '', vay_nhcsxh: '', so_tien_vay: '', thuan_loi: [], thuan_loi_khac: '', kho_khan: [], kho_khan_khac: '', kien_nghi: [], kien_nghi_khac: '', dong_y_cong_khai: false, ghi_chu: '', anh: [] };
 }
 function startForm(id) {
   editingId = id || null; step = 1; wizErr = '';
-  if (id) { form = { ...blankForm(), ...JSON.parse(JSON.stringify(S.latest(S.get(id)))), ghi_chu: '' }; }
+  if (id) { form = { ...blankForm(), ...JSON.parse(JSON.stringify(S.latest(S.get(id)))), ghi_chu: '', anh: S.photos(S.get(id)).map((a) => ({ ...a })) }; }
   else {
     const dr = localStorage.getItem(DRAFT);
     form = dr ? { ...blankForm(), ...JSON.parse(dr) } : blankForm();
+    form.anh = (Array.isArray(form.anh) ? form.anh : []).filter((a) => S.photoUrl(a.id));
   }
 }
 function saveDraft() { if (!editingId) localStorage.setItem(DRAFT, JSON.stringify(form)); }
@@ -733,7 +972,9 @@ function viewKhaiBao() {
       sel('Giai đoạn hiện tại', 'giai_doan', S.GIAI_DOAN.map((x) => [x, x])),
       inp('Quy mô đầu tư (triệu đồng)', 'von_dau_tu', { type: 'number', min: 0, step: 1, inputmode: 'numeric' }, true),
       el('div', { class: 'field full' }, 'Chọn nhanh quy mô', el('div', { class: 'chips' }, [[50, '50 triệu'], [100, '100 triệu'], [300, '300 triệu'], [500, '500 triệu'], [1000, '1 tỷ']].map(([v, t]) => el('button', { class: 'chip chip-blue', type: 'button', onclick: () => { form.von_dau_tu = v; saveDraft(); rerender(); } }, t)))),
-      el('label', { class: 'field full' }, el('span', {}, 'Sản phẩm, dịch vụ chính', el('span', { class: 'req' }, ' *')), el('textarea', { class: 'input', oninput: (e) => { form.san_pham = e.target.value; saveDraft(); } }, form.san_pham)));
+      el('label', { class: 'field full' }, el('span', {}, 'Sản phẩm, dịch vụ chính', el('span', { class: 'req' }, ' *')), el('textarea', { class: 'input', oninput: (e) => { form.san_pham = e.target.value; saveDraft(); } }, form.san_pham)),
+      el('div', { class: 'field full' }, el('span', {}, 'Hình ảnh thực tế cơ sở / sản phẩm ', el('span', { class: 'opt' }, '(tùy chọn, tối đa 3 ảnh)')),
+        photoPicker({ list: form.anh, max: 3, onChange: () => saveDraft(), lost: () => rerender(true) })));
   } else {
     fields = el('div', { class: 'form-grid' },
       sel('Vay vốn Ngân hàng Chính sách xã hội', 'vay_nhcsxh', Object.entries(S.VAY), true, () => rerender()),
@@ -768,10 +1009,14 @@ function nextStep() {
   if (step < 3) { step++; rerender(); window.scrollTo({ top: 0 }); return; }
   const d = { ...form };
   delete d.ghi_chu;
+  delete d.anh; // ảnh không chép vào các mốc lịch sử, chỉ lưu mã ảnh trên hồ sơ
+  const anh = form.anh || [];
   d.von_dau_tu = +d.von_dau_tu;
   d.so_tien_vay = d.vay_nhcsxh === 'chua_co_nhu_cau' ? null : +d.so_tien_vay;
   d.vi_do = +d.vi_do; d.kinh_do = +d.kinh_do;
   const rec = S.addSnapshot(editingId, d, form.ghi_chu.trim() || (editingId ? 'Cập nhật phiếu' : 'Khai báo lần đầu'));
+  const anhCu = JSON.stringify((rec.anh || []).map((a) => [a.id, a.chu_thich]));
+  if (anhCu !== JSON.stringify(anh.map((a) => [a.id, a.chu_thich]))) S.setPhotos(rec.id, anh);
   localStorage.removeItem(DRAFT);
   toast(editingId ? 'Đã lưu cập nhật, mốc cũ vẫn được giữ' : 'Đã gửi phiếu, đang chờ cán bộ xác minh');
   startForm(rec.id);
@@ -810,7 +1055,9 @@ function gpsPick() {
 function rerender(keepFocus) {
   const active = keepFocus ? document.activeElement : null;
   const selStart = active && active.selectionStart;
+  closeSummary(true);
   if (mapRef) { mapRef.remove(); mapRef = null; }
+  if (heroMap) { heroMap.remove(); heroMap = null; }
   if (pickMap) { pickMap.remove(); pickMap = null; }
   renderNav();
   const v = curView();
@@ -827,6 +1074,9 @@ function rerender(keepFocus) {
 
 async function boot() {
   await S.init();
+  await S.loadPhotos();
+  try { const dr = JSON.parse(localStorage.getItem(DRAFT) || '{}'); S.gcPhotos((dr.anh || []).map((a) => a.id)); } catch (e) { /* bản nháp hỏng: bỏ qua */ }
+  S.onQuota(() => toast('Bộ nhớ trình duyệt đã đầy nên chưa lưu được. Hãy xóa bớt ảnh cũ hoặc xuất bản sao lưu.'));
   wardList = await fetch('data/xa-phuong.json').then((r) => r.json()).catch(() => []);
   S.onChange(() => rerender());
   document.querySelectorAll('#role-seg button').forEach((b) => b.addEventListener('click', () => {
@@ -840,7 +1090,11 @@ async function boot() {
   }));
   window.addEventListener('hashchange', () => { rerender(); window.scrollTo({ top: 0 }); });
   $('#scrim').addEventListener('click', closeDrawer);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawerId) closeDrawer(); });
+  document.addEventListener('keydown', (e) => {
+    if (lb) { if (e.key === 'Escape') closeLightbox(); else if (e.key === 'ArrowRight') lb.buoc(1); else if (e.key === 'ArrowLeft') lb.buoc(-1); return; }
+    if (e.key !== 'Escape') return;
+    if (drawerId) closeDrawer(); else if (sum) closeSummary();
+  });
   // Cài đặt
   const btn = $('#btn-settings'), menu = $('#menu-settings');
   btn.addEventListener('click', () => { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); });

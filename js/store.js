@@ -101,8 +101,10 @@ export async function reset(notify = true) {
   if (notify) emit();
 }
 
+let baoDay = () => {};
+export const onQuota = (fn) => { baoDay = fn; };
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* hết dung lượng: bỏ qua */ }
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { baoDay(e); /* dữ liệu vẫn còn trong phiên này */ }
 }
 
 export const records = () => state.records;
@@ -145,4 +147,90 @@ export function importJSON(text) {
   const s = JSON.parse(text);
   if (!Array.isArray(s.records)) throw new Error('Tệp không đúng định dạng');
   state = s; save(); emit();
+}
+
+/* ---------- Ảnh cơ sở ----------
+   Ảnh (đã nén) lưu riêng trong IndexedDB. Hồ sơ chỉ giữ danh sách mã ảnh ở rec.anh,
+   không chép ảnh vào các mốc lịch sử. Máy không dùng được IndexedDB thì lưu tạm vào
+   localStorage và báo khi hết dung lượng. */
+const PDB = 'ct_youth_photos', PST = 'anh', PLS = 'ct_photo_';
+const urls = new Map();
+let dbP = null;
+function moDb() {
+  if (!dbP) {
+    dbP = new Promise((res, rej) => {
+      if (typeof indexedDB === 'undefined') { rej(new Error('no-idb')); return; }
+      const q = indexedDB.open(PDB, 1);
+      q.onupgradeneeded = () => q.result.createObjectStore(PST, { keyPath: 'id' });
+      q.onsuccess = () => res(q.result);
+      q.onerror = () => rej(q.error);
+      q.onblocked = () => rej(new Error('blocked'));
+    });
+  }
+  return dbP;
+}
+function giaoDich(mode, fn) {
+  return moDb().then((d) => new Promise((res, rej) => {
+    const t = d.transaction(PST, mode);
+    const r = fn(t.objectStore(PST));
+    t.oncomplete = () => res(r && r.result);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error || new Error('abort'));
+  }));
+}
+const laHetCho = (e) => e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(e.message || ''));
+const loiHetCho = () => Object.assign(new Error('Bộ nhớ trình duyệt đã đầy. Hãy xóa bớt ảnh cũ hoặc xuất bản sao lưu.'), { code: 'quota' });
+
+export async function loadPhotos() {
+  try {
+    const all = await giaoDich('readonly', (s) => s.getAll());
+    (all || []).forEach((x) => { if (x && x.blob && !urls.has(x.id)) urls.set(x.id, URL.createObjectURL(x.blob)); });
+  } catch (e) { /* không có IndexedDB: dùng bản lưu dự phòng bên dưới */ }
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(PLS)) urls.set(k.slice(PLS.length), localStorage.getItem(k));
+  }
+}
+
+export async function putPhoto(blob) {
+  const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  try {
+    await giaoDich('readwrite', (s) => s.put({ id, blob }));
+    urls.set(id, URL.createObjectURL(blob));
+  } catch (e) {
+    if (laHetCho(e)) throw loiHetCho();
+    const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
+    try { localStorage.setItem(PLS + id, data); } catch (e2) { throw laHetCho(e2) ? loiHetCho() : e2; }
+    urls.set(id, data);
+  }
+  return id;
+}
+
+async function xoaAnh(id) {
+  const u = urls.get(id);
+  if (u && u.startsWith('blob:')) URL.revokeObjectURL(u);
+  urls.delete(id);
+  localStorage.removeItem(PLS + id);
+  try { await giaoDich('readwrite', (s) => s.delete(id)); } catch (e) { /* bỏ qua */ }
+}
+
+export const photoUrl = (id) => urls.get(id) || '';
+export const photos = (rec) => (rec && Array.isArray(rec.anh) ? rec.anh.filter((a) => urls.has(a.id)) : []);
+
+// Thay danh sách ảnh của hồ sơ; ảnh bị bỏ ra được xóa khỏi máy
+export function setPhotos(id, list) {
+  const rec = get(id);
+  if (!rec) return;
+  const moi = new Set(list.map((a) => a.id));
+  (rec.anh || []).forEach((a) => { if (!moi.has(a.id)) xoaAnh(a.id); });
+  rec.anh = list.map(({ id: i, chu_thich, luc, truoc, sau }) => ({ id: i, chu_thich: chu_thich || '', luc, truoc, sau }));
+  rec.anh_luc = new Date().toISOString();
+  save(); emit();
+}
+
+// Dọn ảnh không còn hồ sơ nào dùng (ví dụ ảnh của phiếu bỏ dở). giu: mã ảnh trong bản nháp.
+export async function gcPhotos(giu = []) {
+  const dung = new Set(giu);
+  state.records.forEach((r) => (r.anh || []).forEach((a) => dung.add(a.id)));
+  [...urls.keys()].forEach((id) => { if (!dung.has(id)) xoaAnh(id); });
 }
