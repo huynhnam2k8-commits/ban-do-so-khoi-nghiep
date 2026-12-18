@@ -527,7 +527,12 @@ function viewThongKe() {
     pub ? null : el('div', { class: 'kpi' }, el('small', {}, 'Cập nhật 30 ngày qua'), el('strong', {}, String(capNhat30)), el('span', {}, `${qua90} hồ sơ quá 90 ngày chưa cập nhật`)));
 
   const insight = [];
-  if (xa[0]) insight.push(`${xa[0][0]} dẫn đầu với ${xa[0][1]} mô hình.`);
+  if (xa[0]) {
+    const top = xa.filter((x) => x[1] === xa[0][1]);
+    insight.push(top.length === 1 ? `${xa[0][0]} dẫn đầu với ${xa[0][1]} mô hình.`
+      : top.length <= 3 ? `${top.map((x) => x[0]).join(', ')} cùng dẫn đầu với ${xa[0][1]} mô hình mỗi nơi.`
+      : `${top.length} xã, phường cùng dẫn đầu với ${xa[0][1]} mô hình mỗi nơi; mô hình đang trải khá đều.`);
+  }
   if (!pub) insight.push(`${duKien.length} thanh niên dự kiến vay NHCSXH, tổng nhu cầu khoảng ${tien(duKien.reduce((s, d) => s + (+d.so_tien_vay || 0), 0))}.`);
   if (kk[0]) insight.push(`Khó khăn phổ biến nhất là "${kk[0][0].toLowerCase()}" (${kk[0][1]} mô hình nêu).`);
   if (!pub && hs.some((h) => h.level === 'critical')) insight.push(`${hs.filter((h) => h.level === 'critical').length} mô hình đang ở mức cảnh báo, nên ưu tiên liên hệ trong tuần.`);
