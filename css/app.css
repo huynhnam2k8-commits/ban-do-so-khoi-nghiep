@@ -270,7 +270,7 @@ textarea.input { min-height: 84px; resize: vertical; }
 .up { color: var(--accent-green); font-weight: 700; } .down { color: var(--status-coral-text); font-weight: 700; }
 
 /* ---------- Thống kê ---------- */
-.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .kpi { background: #fff; border-radius: 22px; padding: 18px; border: 1px solid var(--border-hairline); box-shadow: var(--shadow-card); }
 .kpi small { color: var(--text-secondary); font-size: 12.5px; font-weight: 600; display: block; }
 .kpi strong { display: block; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 6px; line-height: 1.1; }
@@ -347,7 +347,6 @@ footer.foot .wrap { display: grid; gap: 6px; border-top: 1px solid var(--border-
 
 /* ---------- Điện thoại ---------- */
 @media (max-width: 1080px) {
-  .kpis { grid-template-columns: repeat(3, 1fr); }
   .nav-links a { padding: 6px 9px; }
 }
 @media (max-width: 900px) {
