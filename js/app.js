@@ -578,7 +578,9 @@ function viewTongQuan() {
         : el('article', { class: 'card c4' }, el('h3', {}, 'Sức khỏe hệ sinh thái'), el('p', { class: 'muted' }, 'Điểm trung bình 0–100.'),
           el('div', { class: 'ring', html: `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#EEF0F3" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="${tb >= 75 ? '#16A34A' : tb >= 50 ? '#F59E0B' : '#EF4444'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(tb / 100) * ringC} ${ringC}"/></svg><div class="ring-c"><div>${tb}<small>/100</small></div></div>` }),
           el('div', { class: 'health-split' }, el('span', {}, el('i', { class: 'dot', style: 'background:#16A34A' }), `${nOk} ổn định`), el('span', {}, el('i', { class: 'dot', style: 'background:#F59E0B' }), `${nW} lưu ý`), el('span', {}, el('i', { class: 'dot', style: 'background:#EF4444' }), `${nC} cảnh báo`))),
-      el('article', { class: 'card c4' }, el('h3', {}, 'Nút thắt nóng nhất'), el('p', { class: 'muted' }, 'Khó khăn và kiến nghị được nêu nhiều nhất.'),
+      !isManager() ? el('article', { class: 'card c4' }, el('h3', {}, 'Giai đoạn phát triển'), el('p', { class: 'muted' }, 'Số mô hình ở mỗi giai đoạn.'),
+        el('ol', { class: 'ol' }, S.GIAI_DOAN.map((g) => [g, ds.filter((d) => d.giai_doan === g).length]).filter((x) => x[1]).map(([g, n]) => el('li', {}, el('span', {}, g), el('b', { class: 'num' }, String(n))))))
+      : el('article', { class: 'card c4' }, el('h3', {}, 'Nút thắt nóng nhất'), el('p', { class: 'muted' }, 'Khó khăn và kiến nghị được nêu nhiều nhất.'),
         el('ol', { class: 'ol' }, kk.map(([k, n]) => el('li', {}, el('span', {}, k), el('b', { class: 'num' }, String(n)))), kn.map(([k, n]) => el('li', {}, el('span', {}, `Kiến nghị: ${k}`), el('b', { class: 'num' }, String(n)))))),
       el('article', { class: 'card c4' }, el('h3', {}, 'Hoạt động mới'), el('p', { class: 'muted' }, 'Lần cập nhật phiếu và lượt hỗ trợ gần nhất.'),
         el('ul', { class: 'feed' }, feed.slice(0, 5).map((f) => el('li', {}, el('i', { class: 'dot', style: `background:${f.c}` }), el('div', {}, f.t, el('small', {}, ngay(f.luc))))))))));
@@ -783,9 +785,11 @@ function renderDrawer() {
         row('Sản phẩm, dịch vụ', d.san_pham), row('Quy mô đầu tư', el('span', { class: 'num' }, tien(d.von_dau_tu))))),
       el('div', { class: 'group' }, el('h4', {}, '4. Vốn vay và đánh giá'), el('dl', {},
         row('Vay vốn NHCSXH', vayTxt + (pub && d.vay_nhcsxh !== 'chua_co_nhu_cau' ? ' (số tiền được ẩn)' : '')),
-        row('Thuận lợi', list(d.thuan_loi, d.thuan_loi_khac)),
-        row('Khó khăn', list(d.kho_khan, d.kho_khan_khac)),
-        row('Kiến nghị, đề xuất', list(d.kien_nghi, d.kien_nghi_khac)))),
+        // Thuận lợi, khó khăn, kiến nghị: chỉ cán bộ Đoàn và chính chủ hồ sơ được xem
+        pub ? row('Thuận lợi, khó khăn, kiến nghị', an('Chỉ cán bộ Đoàn được xem')) : [
+          row('Thuận lợi', list(d.thuan_loi, d.thuan_loi_khac)),
+          row('Khó khăn', list(d.kho_khan, d.kho_khan_khac)),
+          row('Kiến nghị, đề xuất', list(d.kien_nghi, d.kien_nghi_khac))])),
       el('p', { class: 'muted', style: 'font-size:12.5px;color:var(--text-tertiary)' }, `Cập nhật lần cuối ${ngayGio(S.lastTime(rec))}${rec.minh_hoa ? ' · Dữ liệu minh họa' : ''}${pub ? '' : d.dong_y_cong_khai ? ' · Đồng ý hiện công khai' : ' · Không đồng ý hiện công khai'}`),
     ];
   } else if (drawerTab === 'lich-su') {
@@ -818,7 +822,7 @@ const TRUONG = [['ten_mo_hinh', 'Tên mô hình'], ['giai_doan', 'Giai đoạn']
 function diffList(a, b, pub) {
   const out = [];
   for (const [k, t] of TRUONG) {
-    if (pub && k === 'so_tien_vay') continue;
+    if (pub && ['so_tien_vay', 'kho_khan', 'thuan_loi', 'kien_nghi'].includes(k)) continue;
     const va = JSON.stringify(a[k] ?? ''), vb = JSON.stringify(b[k] ?? '');
     if (va === vb) continue;
     const fmt = (x) => (k === 'von_dau_tu' || k === 'so_tien_vay' ? tien(x) : k === 'vay_nhcsxh' ? S.VAY[x] : Array.isArray(x) ? x.join(', ') || '—' : x || '—');
@@ -882,7 +886,7 @@ function viewThongKe() {
       : `${top.length} xã, phường cùng dẫn đầu với ${xa[0][1]} mô hình mỗi nơi; mô hình đang trải khá đều.`);
   }
   if (!pub) insight.push(`${duKien.length} thanh niên dự kiến vay NHCSXH, tổng nhu cầu khoảng ${tien(duKien.reduce((s, d) => s + (+d.so_tien_vay || 0), 0))}.`);
-  if (kk[0]) insight.push(`Khó khăn phổ biến nhất là "${kk[0][0].toLowerCase()}" (${kk[0][1]} mô hình nêu).`);
+  if (!pub && kk[0]) insight.push(`Khó khăn phổ biến nhất là "${kk[0][0].toLowerCase()}" (${kk[0][1]} mô hình nêu).`);
   if (!pub && hs.some((h) => h.level === 'critical')) insight.push(`${hs.filter((h) => h.level === 'critical').length} mô hình đang ở mức cảnh báo, nên ưu tiên liên hệ trong tuần.`);
 
   // Xu hướng: số mô hình tích lũy theo tháng (6 tháng gần nhất)
@@ -929,8 +933,8 @@ function viewThongKe() {
         el('article', { class: 'card' }, el('h3', {}, 'Giai đoạn và quy mô đầu tư'), el('p', { class: 'muted' }, 'Từ ý tưởng đến mở rộng; nhóm vốn đầu tư.'),
           bars(S.GIAI_DOAN.map((g) => [g, ds.filter((d) => d.giai_doan === g).length, MAU_GD[g]])),
           bars([['Dưới 100 triệu', (d) => d.von_dau_tu < 100], ['100–500 triệu', (d) => d.von_dau_tu >= 100 && d.von_dau_tu < 500], ['500 triệu – 1 tỷ', (d) => d.von_dau_tu >= 500 && d.von_dau_tu < 1000], ['Trên 1 tỷ', (d) => d.von_dau_tu >= 1000]].map(([t, f]) => [t, ds.filter(f).length]), { color: 'var(--accent-emerald)' })),
-        el('article', { class: 'card' }, el('h3', {}, 'Khó khăn và kiến nghị'), el('p', { class: 'muted' }, 'Số mô hình nêu mỗi ý.'), bars(kk.slice(0, 6), { color: 'var(--status-coral)' }), bars(kn.slice(0, 6), { color: 'var(--status-violet)' })),
-        el('article', { class: 'card' }, el('h3', {}, 'Xu hướng theo thời gian'), el('p', { class: 'muted' }, 'Số mô hình đã khai báo, cộng dồn theo tháng.'),
+        pub ? null : el('article', { class: 'card' }, el('h3', {}, 'Khó khăn và kiến nghị'), el('p', { class: 'muted' }, 'Số mô hình nêu mỗi ý.'), bars(kk.slice(0, 6), { color: 'var(--status-coral)' }), bars(kn.slice(0, 6), { color: 'var(--status-violet)' })),
+        el('article', { class: 'card', style: pub ? 'grid-column:1/-1' : null }, el('h3', {}, 'Xu hướng theo thời gian'), el('p', { class: 'muted' }, 'Số mô hình đã khai báo, cộng dồn theo tháng.'),
           el('div', { class: 'trend' }, trend.map(([t, v]) => el('div', {}, el('em', {}, String(v)), el('b', { style: `height:${(v / tmax) * 100}%` }), t))))),
       el('article', { class: 'card' },
         el('div', { class: 'toolbar' }, el('h3', { style: 'margin-right:auto' }, `Bảng số liệu (${rows.length})`),
