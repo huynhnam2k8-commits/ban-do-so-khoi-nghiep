@@ -1,0 +1,9 @@
+{
+  "name": "Bản đồ số Thanh niên khởi nghiệp Cần Thơ",
+  "short_name": "Khởi nghiệp CT",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#0071E3",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

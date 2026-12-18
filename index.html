@@ -3,181 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bản đồ số Thanh niên khởi nghiệp TP. Cần Thơ</title>
-<meta name="description" content="Bản đồ và thống kê các dự án khởi nghiệp của thanh niên thành phố Cần Thơ, theo lĩnh vực, địa bàn và giai đoạn.">
-<meta name="theme-color" content="#ffffff">
+<title>Bản đồ số Thanh niên khởi nghiệp Cần Thơ</title>
+<meta name="description" content="Bản đồ số và thống kê tình hình khởi nghiệp của thanh niên thành phố Cần Thơ: 3 góc nhìn Cán bộ, Thanh niên, Công khai.">
+<meta name="theme-color" content="#0071E3">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<link rel="stylesheet" href="css/app.css?v=2">
 </head>
 <body>
 <a class="skip" href="#noi-dung">Bỏ qua, tới nội dung chính</a>
 
-<header class="topbar">
-  <div class="topbar-in">
-    <a class="brand" href="#tong-quan" aria-label="Bản đồ số Thanh niên khởi nghiệp TP. Cần Thơ, về trang chính">
-      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M20 3c-7.7 0-14 6-14 13.6C6 27 20 37 20 37s14-10 14-20.4C34 9 27.7 3 20 3z" fill="#7C3AED"/>
-        <circle cx="20" cy="16.5" r="7.5" fill="#fff"/>
-        <path d="M20 21.5v-6.2" stroke="#0E9F92" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M20 16.6c0-3 2.2-4.6 4.6-4.6 0 3-2.1 4.6-4.6 4.6z" fill="#0E9F92"/>
-        <path d="M20 18.2c0-2.4-1.8-3.8-3.9-3.8 0 2.4 1.7 3.8 3.9 3.8z" fill="#0E9F92"/>
-        <circle cx="29.5" cy="8" r="4" fill="#FF6B1F" stroke="#fff" stroke-width="1.5"/>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#tong-quan" aria-label="Khởi nghiệp Cần Thơ, về Tổng quan">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="19" fill="#0071E3"/>
+        <path d="M20 8c-5 0-9 3.9-9 8.8C11 23.5 20 32 20 32s9-8.5 9-15.2C29 11.9 25 8 20 8z" fill="#fff"/>
+        <path d="M20 21.5v-5" stroke="#10B981" stroke-width="2" stroke-linecap="round"/>
+        <path d="M20 17c0-2.6 1.9-4 4-4 0 2.6-1.8 4-4 4z" fill="#10B981"/>
+        <path d="M20 18.4c0-2-1.5-3.2-3.3-3.2 0 2 1.4 3.2 3.3 3.2z" fill="#10B981"/>
       </svg>
-      <span class="brand-text"><strong>Bản đồ số Thanh niên khởi nghiệp</strong><small>Thành phố Cần Thơ</small></span>
+      <span>Khởi nghiệp Cần Thơ</span>
     </a>
-    <nav class="nav" aria-label="Trang">
-      <a href="#tong-quan" data-view="tong-quan">Bản đồ và thống kê</a>
-      <a href="#khung-phieu" data-view="khung-phieu">Khung phiếu khảo sát</a>
-    </nav>
+    <nav class="nav-links" aria-label="Mục chính" id="nav-links"></nav>
+    <div class="seg" role="group" aria-label="Góc nhìn" id="role-seg">
+      <button type="button" data-role="manager">Cán bộ</button>
+      <button type="button" data-role="youth">Thanh niên</button>
+      <button type="button" data-role="public">Công khai</button>
+    </div>
+    <div class="settings">
+      <button class="round-btn glass" type="button" id="btn-settings" aria-label="Cài đặt" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+      <div class="pop-menu glass" id="menu-settings" hidden>
+        <p><span class="demo-pill">Dữ liệu minh họa</span></p>
+        <button type="button" data-act="export">Xuất bản sao lưu (JSON)</button>
+        <button type="button" data-act="import">Nhập bản sao lưu (JSON)</button>
+        <button type="button" data-act="reset">Khôi phục dữ liệu mẫu</button>
+        <p id="net-state">Đang trực tuyến</p>
+        <input type="file" id="file-import" accept="application/json" hidden>
+      </div>
+    </div>
   </div>
 </header>
 
-<div class="minh-hoa" role="note">
-  <span class="minh-hoa-icon" aria-hidden="true">i</span>
-  <p><strong>Ví dụ minh họa.</strong> Các dự án, con số và vị trí trên trang này là dữ liệu mẫu để xem thử cách trình bày, chưa phải kết quả khảo sát thật.</p>
-</div>
+<main id="noi-dung"></main>
 
-<main id="noi-dung">
-  <!-- Bản đồ và thống kê -->
-  <div class="view" id="tong-quan" data-view-id="tong-quan">
-    <section class="intro">
-      <h1>Thanh niên khởi nghiệp ở Cần Thơ đang làm gì, ở đâu?</h1>
-      <p>Mỗi điểm trên bản đồ là một dự án do thanh niên tự khai qua phiếu khảo sát. Bấm vào điểm hoặc thẻ dự án để xem đầy đủ thông tin.</p>
-    </section>
+<nav class="tabbar glass" aria-label="Mục chính trên điện thoại" id="tabbar"></nav>
 
-    <section class="kpis" aria-label="Số liệu tổng quan">
-      <article class="kpi kpi-cam">
-        <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5c-4 0-7.2 3.1-7.2 7 0 5.3 7.2 12 7.2 12s7.2-6.7 7.2-12c0-3.9-3.2-7-7.2-7z"/><circle cx="12" cy="9.5" r="2.6" fill="#fff"/></svg></span>
-        <p class="kpi-label">Dự án khởi nghiệp</p>
-        <p class="kpi-value" id="kpi-du-an">0</p>
-        <p class="kpi-note" id="kpi-du-an-note">&nbsp;</p>
-      </article>
-      <article class="kpi kpi-ngoc">
-        <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5l5.5-2.5 7 2.5L21 4v13.5L15.5 20l-7-2.5L3 20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 4v13.5M15.5 6.5V20" stroke="currentColor" stroke-width="2"/></svg></span>
-        <p class="kpi-label">Xã, phường có dự án</p>
-        <p class="kpi-value"><span id="kpi-dia-ban">0</span><span class="kpi-of">/103</span></p>
-        <p class="kpi-note">trên tổng số xã, phường của thành phố</p>
-      </article>
-      <article class="kpi kpi-tim">
-        <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
-        <p class="kpi-label">Tổng vốn đầu tư</p>
-        <p class="kpi-value" id="kpi-von">0</p>
-        <p class="kpi-note" id="kpi-von-note">&nbsp;</p>
-      </article>
-      <article class="kpi kpi-vang">
-        <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10l8-5 8 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 10v7M10 10v7M14 10v7M18 10v7M4 19.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-        <p class="kpi-label">Đã vay vốn Ngân hàng CSXH</p>
-        <p class="kpi-value" id="kpi-vay">0</p>
-        <p class="kpi-note" id="kpi-vay-note">&nbsp;</p>
-      </article>
-    </section>
-
-    <section class="filters" aria-label="Bộ lọc">
-      <label class="field">
-        <span>Lĩnh vực</span>
-        <select id="loc-linh-vuc"><option value="">Tất cả lĩnh vực</option></select>
-      </label>
-      <label class="field">
-        <span>Giai đoạn</span>
-        <select id="loc-giai-doan"><option value="">Tất cả giai đoạn</option></select>
-      </label>
-      <label class="field">
-        <span>Địa bàn</span>
-        <select id="loc-xa-phuong"><option value="">Tất cả 103 xã, phường</option></select>
-      </label>
-      <label class="field field-search">
-        <span>Tìm kiếm</span>
-        <input id="loc-tu-khoa" type="search" placeholder="Tên dự án, sản phẩm, người phụ trách" autocomplete="off">
-      </label>
-      <button class="btn btn-ghost" id="xoa-loc" type="button" hidden>Bỏ lọc</button>
-    </section>
-
-    <section class="map-area" aria-label="Bản đồ dự án">
-      <div class="map-card">
-        <div id="ban-do" aria-label="Bản đồ thành phố Cần Thơ với các điểm dự án"></div>
-        <p class="map-hint">Chạm vào điểm để xem dự án. Số trong vòng tròn là số dự án ở gần nhau.</p>
-      </div>
-      <aside class="list-card" aria-labelledby="ds-tieu-de">
-        <div class="list-head">
-          <h2 id="ds-tieu-de">Danh sách dự án</h2>
-          <p id="ds-dem" aria-live="polite"></p>
-        </div>
-        <ul class="project-list" id="ds-du-an"></ul>
-      </aside>
-    </section>
-
-    <section class="charts" aria-label="Thống kê">
-      <article class="chart-card">
-        <h2>Theo lĩnh vực</h2>
-        <p class="chart-sub">Số dự án ở mỗi lĩnh vực. Bấm vào một dòng để lọc bản đồ.</p>
-        <div class="bars bars-ngoc" id="bieu-do-linh-vuc"></div>
-      </article>
-      <article class="chart-card">
-        <h2>Theo giai đoạn</h2>
-        <p class="chart-sub">Từ ý tưởng đến mở rộng quy mô.</p>
-        <div class="bars bars-tim" id="bieu-do-giai-doan"></div>
-      </article>
-      <article class="chart-card">
-        <h2>Theo địa bàn</h2>
-        <p class="chart-sub">10 xã, phường có nhiều dự án nhất.</p>
-        <div class="bars bars-cam" id="bieu-do-dia-ban"></div>
-        <details class="table-details">
-          <summary>Xem bảng đầy đủ các xã, phường</summary>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th scope="col">Xã, phường</th><th scope="col" class="num">Dự án</th><th scope="col" class="num">Vốn (triệu đồng)</th><th scope="col" class="num">Đã vay NHCSXH</th></tr></thead>
-              <tbody id="bang-dia-ban"></tbody>
-            </table>
-          </div>
-        </details>
-      </article>
-    </section>
+<footer class="foot">
+  <div class="wrap">
+    <p><strong>Bản đồ số Thanh niên khởi nghiệp Cần Thơ.</strong> Nền tảng hỗ trợ tổ chức Đoàn TNCS Hồ Chí Minh, Hội LHTN Việt Nam TP. Cần Thơ nắm tình hình khởi nghiệp của thanh niên.</p>
+    <p>Dữ liệu trên trang hiện là <strong>dữ liệu minh họa</strong>, chưa phải kết quả khảo sát thật. Danh mục 103 xã, phường theo Nghị quyết 1668/NQ-UBTVQH15, hiệu lực từ 01/7/2025.</p>
+    <p>Quyền riêng tư: chế độ Công khai chỉ hiện mô hình đã xác minh và chủ cơ sở đồng ý công khai; luôn ẩn số điện thoại, ngày sinh đầy đủ và số tiền vay. Nền bản đồ © OpenStreetMap, Esri.</p>
   </div>
-
-  <!-- Khung phiếu khảo sát -->
-  <div class="view" id="khung-phieu" data-view-id="khung-phieu" hidden>
-    <section class="intro">
-      <h1>Khung phiếu khảo sát</h1>
-      <p>Thanh niên đăng nhập bằng số điện thoại, tự trả lời phiếu và cập nhật khi tình hình thay đổi. Mỗi lần cập nhật đều được lưu lại lịch sử. Cấp quản lý xem kết quả trên bản đồ và các bảng thống kê.</p>
-      <p class="intro-note">Đây là khung các trường đã thống nhất. Phần câu hỏi chi tiết sẽ được bổ sung vào mục cuối khi có bộ câu hỏi chính thức.</p>
-    </section>
-    <div class="khung" id="khung-noi-dung"></div>
-  </div>
-</main>
-
-<footer class="footer">
-  <p>Danh mục 103 xã, phường theo Nghị quyết số 1668/NQ-UBTVQH15 ngày 16/6/2025 của Ủy ban Thường vụ Quốc hội, có hiệu lực từ ngày 01/7/2025.</p>
-  <p>Nền bản đồ: © những người đóng góp OpenStreetMap. Dữ liệu dự án trên trang là ví dụ minh họa.</p>
 </footer>
 
-<dialog class="the" id="the-du-an" aria-labelledby="the-ten">
-  <div class="the-in">
-    <header class="the-head">
-      <div>
-        <p class="the-tags" id="the-tags"></p>
-        <h2 id="the-ten"></h2>
-        <p class="the-sub" id="the-sub"></p>
-      </div>
-      <button class="btn-close" type="button" id="the-dong" aria-label="Đóng thẻ dự án">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      </button>
-    </header>
-    <div class="the-body" id="the-body"></div>
-    <footer class="the-foot">
-      <button class="btn btn-primary" type="button" id="the-xem-ban-do">Xem trên bản đồ</button>
-    </footer>
-  </div>
-</dialog>
-
-<div class="tooltip" id="tooltip" role="status" hidden></div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" hidden></aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>
