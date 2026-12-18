@@ -1,5 +1,5 @@
 // Bản đồ số Thanh niên khởi nghiệp Cần Thơ: 3 góc nhìn Cán bộ / Thanh niên / Công khai
-import * as S from './store.js';
+import * as S from './store.js?v=3';
 
 /* ---------- Tiện ích ---------- */
 function el(tag, attrs = {}, ...kids) {
