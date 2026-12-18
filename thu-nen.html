@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>Thử nén ảnh</title>
+<body style="font:16px sans-serif;padding:16px"><h1>Thử nén ảnh</h1><pre id="kq">Đang chạy…</pre>
+<script type="module">
+import { nenAnh, dungLuong } from './js/imageCompress.js?v=1';
+const kq = document.getElementById('kq'); const out = [];
+async function lam(w, h, type, q) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); const d = x.createImageData(w, h);
+  for (let i = 0; i < d.data.length; i += 4) { const v = (Math.random()*255)|0; d.data[i]=v; d.data[i+1]=(i/4)%w%256; d.data[i+2]=((i/4/w)|0)%256; d.data[i+3]=255; }
+  x.putImageData(d, 0, 0); x.fillStyle='#c00'; x.font='200px sans-serif'; x.fillText('MAT TIEN', 100, 400);
+  const b = await new Promise(r => c.toBlob(r, type, q));
+  const f = new File([b], 'thu.' + type.split('/')[1], { type });
+  const t0 = performance.now(); const r = await nenAnh(f);
+  out.push(`${w}x${h} ${type}: ${dungLuong(r.truoc)} -> ${dungLuong(r.sau)} (${r.w}x${r.h}, ${r.blob.type}) ${Math.round(performance.now()-t0)}ms`);
+}
+try {
+  await lam(4032, 3024, 'image/jpeg', 0.92);
+  await lam(3024, 4032, 'image/png');
+  await lam(600, 400, 'image/jpeg', 0.9);
+  try { await nenAnh(new File(['abc'], 'a.txt', { type: 'text/plain' })); } catch (e) { out.push('txt: ' + e.message); }
+  try { await nenAnh(new File(['abc'], 'a.heic', { type: 'image/heic' })); } catch (e) { out.push('heic: ' + e.message); }
+  kq.textContent = 'XONG\n' + out.join('\n');
+} catch (e) { kq.textContent = 'LỖI ' + e.message + '\n' + out.join('\n'); }
+</script>

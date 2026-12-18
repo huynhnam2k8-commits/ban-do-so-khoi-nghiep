@@ -194,7 +194,7 @@ function summaryNode(rec, hero) {
   const coVay = d.vay_nhcsxh && d.vay_nhcsxh !== 'chua_co_nhu_cau';
   const hienTien = coVay && !pub && d.so_tien_vay;
   const kc = me && coViTri(d) ? km(me, { lat: d.vi_do, lng: d.kinh_do }) : null;
-  const stat = (k, v, sub) => el('div', { class: 'sum-stat' }, el('small', {}, k), el('strong', {}, v), sub ? el('span', {}, sub) : null);
+  const stat = (k, v, sub, chu) => el('div', { class: 'sum-stat' }, el('small', {}, k), el('strong', { class: chu ? 'txt' : null }, v), sub ? el('span', {}, sub) : null);
   return el('div', { class: 'sum-in' },
     el('div', { class: 'sum-top' }, thumbNode(rec, d),
       el('div', { class: 'sum-head' },
@@ -208,7 +208,7 @@ function summaryNode(rec, hero) {
     d.san_pham ? el('p', { class: 'sum-sp' }, d.san_pham) : null,
     el('div', { class: 'sum-stats' },
       stat('Quy mô đầu tư', tien(d.von_dau_tu)),
-      stat('Vay NHCSXH', hienTien ? tien(d.so_tien_vay) : S.VAY[d.vay_nhcsxh] || '—', hienTien ? S.VAY[d.vay_nhcsxh] : coVay && pub ? 'Số tiền không công khai' : null)),
+      stat('Vay NHCSXH', hienTien ? tien(d.so_tien_vay) : S.VAY[d.vay_nhcsxh] || '—', hienTien ? S.VAY[d.vay_nhcsxh] : coVay && pub ? 'Số tiền không công khai' : null, !hienTien)),
     el('p', { class: 'sum-date' }, `Cập nhật ${ngay(S.lastTime(rec))}${kc != null ? ` · cách bạn ${kc.toFixed(1).replace('.', ',')} km` : ''}`),
     el('div', { class: 'sum-acts' },
       el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => openDrawer(rec.id) }, 'Xem thêm'),

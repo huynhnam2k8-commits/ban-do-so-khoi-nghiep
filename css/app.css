@@ -412,7 +412,7 @@ footer.foot .wrap { display: grid; gap: 6px; border-top: 1px solid var(--border-
 .map-main.sum-on .map-legend, .hero-visual.sum-on .float-cards { opacity: 0; transition: opacity .2s; }
 
 .sum-card, .sum-sheet { text-align: left; color: var(--text-primary); box-shadow: var(--shadow-float); }
-.sum-card { position: absolute; right: 14px; bottom: 14px; z-index: 600; width: min(350px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; border-radius: 24px; padding: 16px; opacity: 0; transform: translateY(10px) scale(.98); transition: opacity .2s, transform .25s var(--ease); }
+.sum-card { position: absolute; right: 14px; bottom: 14px; z-index: 600; width: min(350px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; overscroll-behavior: contain; border-radius: 24px; padding: 14px; opacity: 0; transform: translateY(10px) scale(.98); transition: opacity .2s, transform .25s var(--ease); }
 .sum-card.on { opacity: 1; transform: none; }
 .sum-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 850; max-height: 78vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 4px 18px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .3s var(--ease); background: rgba(255, 255, 255, .9); }
 .sum-sheet.on { transform: none; }
@@ -420,9 +420,9 @@ footer.foot .wrap { display: grid; gap: 6px; border-top: 1px solid var(--border-
 .sum-grab span { width: 40px; height: 5px; border-radius: 3px; background: rgba(0, 0, 0, .18); }
 .sum-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; }
 .sum-sheet .sum-x { top: 14px; }
-.sum-top { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: start; padding-right: 34px; }
-.sum-thumb { width: 76px; height: 76px; border-radius: 18px; display: grid; place-items: center; color: #fff; overflow: hidden; position: relative; border: 0; padding: 0; }
-.sum-thumb svg { width: 34px; height: 34px; }
+.sum-top { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start; padding-right: 34px; }
+.sum-thumb { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; color: #fff; overflow: hidden; position: relative; border: 0; padding: 0; }
+.sum-thumb svg { width: 28px; height: 28px; }
 .sum-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sum-n { position: absolute; left: 5px; bottom: 5px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; }
 .sum-head .chips { gap: 4px; }
@@ -430,14 +430,15 @@ footer.foot .wrap { display: grid; gap: 6px; border-top: 1px solid var(--border-
 .sum-head h3 { font-size: 17px; line-height: 1.3; margin: 6px 0 2px; letter-spacing: -0.01em; }
 .sum-head h3 .verified { width: 16px; height: 16px; vertical-align: -2px; }
 .sum-meta { font-size: 12.5px; color: var(--text-secondary); margin: 0; }
-.sum-sp { font-size: 13.5px; color: var(--text-secondary); margin: 10px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.sum-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.sum-stat { background: rgba(0, 0, 0, .04); border-radius: 14px; padding: 9px 12px; }
+.sum-sp { font-size: 13.5px; color: var(--text-secondary); margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sum-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.sum-stat { background: rgba(0, 0, 0, .04); border-radius: 14px; padding: 8px 12px; }
 .sum-stat small { display: block; font-size: 11.5px; color: var(--text-secondary); font-weight: 500; }
 .sum-stat strong { display: block; font-size: 16px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.sum-stat strong.txt { font-size: 14px; font-weight: 600; }
 .sum-stat span { display: block; font-size: 11px; color: var(--text-tertiary); }
-.sum-date { font-size: 12px; color: var(--text-tertiary); margin: 10px 0 0; }
-.sum-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sum-date { font-size: 12px; color: var(--text-tertiary); margin: 8px 0 0; }
+.sum-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .sum-acts .btn { min-height: 38px; }
 .btn .ico { display: inline-grid; place-items: center; }
 .btn .ico svg { width: 16px; height: 16px; }
