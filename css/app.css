@@ -329,8 +329,8 @@ tbody tr:hover { background: #FAFAFC; }
 .notice-blue { background: var(--bg-tint-blue); color: var(--brand-blue-deep); }
 
 /* Toast kiểu Dynamic Island */
-.toast { position: fixed; top: 12px; left: 50%; transform: translate(-50%, -140%); z-index: 2000; background: #1D1D1F; color: #fff; border-radius: 999px; padding: 11px 20px; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-float); transition: transform .45s var(--ease); max-width: calc(100vw - 32px); text-align: center; }
-.toast.on { transform: translate(-50%, 0); }
+.toast { position: fixed; top: 12px; left: 50%; transform: translate(-50%, -140%); z-index: 2000; background: #1D1D1F; color: #fff; border-radius: 999px; padding: 11px 20px; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-float); visibility: hidden; transition: transform .45s var(--ease), visibility 0s linear .45s; max-width: calc(100vw - 32px); text-align: center; }
+.toast.on { transform: translate(-50%, 0); visibility: visible; transition: transform .45s var(--ease), visibility 0s; }
 
 /* Cài đặt */
 .settings { position: relative; }
