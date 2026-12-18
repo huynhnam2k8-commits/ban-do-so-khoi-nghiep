@@ -1,0 +1,1149 @@
+[
+ {
+  "id": "vd-01",
+  "minh_hoa": true,
+  "ho_ten": "Lâm Thanh Ngân",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2000-07-16",
+  "xa_phuong": "Xã Phong Điền",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Phong Điền",
+  "vi_do": 9.99527,
+  "kinh_do": 105.66701,
+  "ten_mo_hinh": "Nấm bào ngư sạch Phong Điền",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Nông nghiệp công nghệ cao",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Nấm bào ngư tươi, nấm sấy giòn",
+  "von_dau_tu": 470,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Đào tạo, tập huấn",
+   "Quảng bá, chuyển đổi số"
+  ],
+  "kho_khan": [
+   "Khó tìm đầu ra"
+  ],
+  "thuan_loi": [
+   "Nguyên liệu tại chỗ",
+   "Chính sách của địa phương"
+  ],
+  "tao_luc": "2026-12-13T11:29:00+07:00"
+ },
+ {
+  "id": "vd-02",
+  "minh_hoa": true,
+  "ho_ten": "Lâm Quốc Nghĩa",
+  "chuc_vu": "Giám đốc hợp tác xã",
+  "ngay_sinh": "2002-12-24",
+  "xa_phuong": "Xã Thới Lai",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Thới Lai",
+  "vi_do": 10.06211,
+  "kinh_do": 105.55919,
+  "ten_mo_hinh": "Dưa lưới nhà màng Thới Lai",
+  "loai_hinh": "Hợp tác xã",
+  "linh_vuc": "Nông nghiệp công nghệ cao",
+  "giai_doan": "Mở rộng",
+  "san_pham": "Dưa lưới ruột cam trồng trong nhà màng",
+  "von_dau_tu": 2365,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Hỗ trợ mặt bằng",
+   "Kết nối tiêu thụ"
+  ],
+  "kho_khan": [
+   "Khó tìm đầu ra",
+   "Thiếu lao động",
+   "Thiếu vốn"
+  ],
+  "thuan_loi": [
+   "Chính sách của địa phương",
+   "Có chuyên môn, tay nghề"
+  ],
+  "tao_luc": "2026-11-01T18:09:00+07:00"
+ },
+ {
+  "id": "vd-03",
+  "minh_hoa": true,
+  "ho_ten": "Danh Hữu Vinh",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "1998-11-19",
+  "xa_phuong": "Phường An Bình",
+  "dia_chi": "Ấp/khu vực minh họa, Phường An Bình",
+  "vi_do": 9.99615,
+  "kinh_do": 105.72697,
+  "ten_mo_hinh": "Rau thủy canh An Bình",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Nông nghiệp công nghệ cao",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Rau ăn lá thủy canh hồi lưu",
+  "von_dau_tu": 585,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Kết nối tiêu thụ",
+   "Hỗ trợ thủ tục, pháp lý",
+   "Hỗ trợ vốn vay ưu đãi"
+  ],
+  "kho_khan": [
+   "Thiếu vốn",
+   "Khó tìm đầu ra"
+  ],
+  "thuan_loi": [
+   "Thị trường ổn định",
+   "Có chuyên môn, tay nghề"
+  ],
+  "tao_luc": "2026-11-15T18:21:00+07:00"
+ },
+ {
+  "id": "vd-04",
+  "minh_hoa": true,
+  "ho_ten": "Danh Hoàng Toàn",
+  "chuc_vu": "Tổ trưởng tổ hợp tác",
+  "ngay_sinh": "2004-06-15",
+  "xa_phuong": "Phường Long Mỹ",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Long Mỹ",
+  "vi_do": 9.68427,
+  "kinh_do": 105.56838,
+  "ten_mo_hinh": "Vườn sầu riêng sạch Long Mỹ",
+  "loai_hinh": "Tổ hợp tác",
+  "linh_vuc": "Nông nghiệp công nghệ cao",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Sầu riêng trồng theo VietGAP",
+  "von_dau_tu": 40,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Quảng bá, chuyển đổi số"
+  ],
+  "kho_khan": [
+   "Giá nguyên liệu biến động",
+   "Khó tìm đầu ra",
+   "Thủ tục pháp lý"
+  ],
+  "thuan_loi": [
+   "Được Đoàn, Hội hỗ trợ"
+  ],
+  "tao_luc": "2026-12-03T08:54:00+07:00"
+ },
+ {
+  "id": "vd-05",
+  "minh_hoa": true,
+  "ho_ten": "Nguyễn Thanh Thảo",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "1999-06-13",
+  "xa_phuong": "Xã Vĩnh Thạnh",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Vĩnh Thạnh",
+  "vi_do": 10.22161,
+  "kinh_do": 105.39128,
+  "ten_mo_hinh": "Trùn quế Vĩnh Thạnh",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Nông nghiệp công nghệ cao",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Phân trùn quế, trùn giống",
+  "von_dau_tu": 750,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Hỗ trợ mặt bằng",
+   "Hỗ trợ vốn vay ưu đãi",
+   "Quảng bá, chuyển đổi số"
+  ],
+  "kho_khan": [
+   "Thời tiết, dịch bệnh"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ",
+   "Được Đoàn, Hội hỗ trợ"
+  ],
+  "tao_luc": "2026-11-05T18:05:00+07:00"
+ },
+ {
+  "id": "vd-06",
+  "minh_hoa": true,
+  "ho_ten": "Lâm Thanh Hân",
+  "chuc_vu": "Giám đốc hợp tác xã",
+  "ngay_sinh": "2005-02-07",
+  "xa_phuong": "Xã Mỹ Tú",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Mỹ Tú",
+  "vi_do": 9.63794,
+  "kinh_do": 105.8299,
+  "ten_mo_hinh": "Lúa thơm hữu cơ Mỹ Tú",
+  "loai_hinh": "Hợp tác xã",
+  "linh_vuc": "Nông nghiệp công nghệ cao",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Gạo thơm canh tác hữu cơ",
+  "von_dau_tu": 160,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 50,
+  "kien_nghi": [
+   "Hỗ trợ vốn vay ưu đãi"
+  ],
+  "kho_khan": [
+   "Thiếu kỹ năng quản lý",
+   "Thiếu lao động"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ",
+   "Chính sách của địa phương"
+  ],
+  "tao_luc": "2026-11-10T09:03:00+07:00"
+ },
+ {
+  "id": "vd-07",
+  "minh_hoa": true,
+  "ho_ten": "Trần Kim Thảo",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2003-12-10",
+  "xa_phuong": "Phường Mỹ Xuyên",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Mỹ Xuyên",
+  "vi_do": 9.55827,
+  "kinh_do": 105.98782,
+  "ten_mo_hinh": "Bánh pía nhà làm Mỹ Xuyên",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Chế biến nông sản, thực phẩm",
+  "giai_doan": "Mở rộng",
+  "san_pham": "Bánh pía sầu riêng, bánh in",
+  "von_dau_tu": 2115,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Hỗ trợ vốn vay ưu đãi",
+   "Quảng bá, chuyển đổi số",
+   "Đào tạo, tập huấn"
+  ],
+  "kho_khan": [
+   "Thiếu lao động"
+  ],
+  "thuan_loi": [
+   "Có chuyên môn, tay nghề",
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-12-14T17:04:00+07:00"
+ },
+ {
+  "id": "vd-08",
+  "minh_hoa": true,
+  "ho_ten": "Lâm Bảo Nhi",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2000-10-12",
+  "xa_phuong": "Phường Ngã Năm",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Ngã Năm",
+  "vi_do": 9.56754,
+  "kinh_do": 105.59947,
+  "ten_mo_hinh": "Khô cá lóc một nắng Ngã Năm",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Chế biến nông sản, thực phẩm",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Khô cá lóc, khô cá sặc",
+  "von_dau_tu": 585,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Hỗ trợ vốn vay ưu đãi",
+   "Quảng bá, chuyển đổi số",
+   "Hỗ trợ thủ tục, pháp lý"
+  ],
+  "kho_khan": [
+   "Thiếu kỹ năng quản lý",
+   "Thiếu vốn",
+   "Thiếu lao động"
+  ],
+  "thuan_loi": [
+   "Có chuyên môn, tay nghề",
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-11-13T19:01:00+07:00"
+ },
+ {
+  "id": "vd-09",
+  "minh_hoa": true,
+  "ho_ten": "Võ Hoàng Tài",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2000-05-16",
+  "xa_phuong": "Phường Vị Thanh",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Vị Thanh",
+  "vi_do": 9.78772,
+  "kinh_do": 105.47086,
+  "ten_mo_hinh": "Trà khóm sấy Vị Thanh",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Chế biến nông sản, thực phẩm",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Trà khóm sấy, mứt khóm",
+  "von_dau_tu": 110,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 60,
+  "kien_nghi": [
+   "Hỗ trợ vốn vay ưu đãi",
+   "Kết nối tiêu thụ",
+   "Hỗ trợ thủ tục, pháp lý"
+  ],
+  "kho_khan": [
+   "Giá nguyên liệu biến động",
+   "Thiếu lao động"
+  ],
+  "thuan_loi": [
+   "Chính sách của địa phương"
+  ],
+  "tao_luc": "2026-12-16T15:49:00+07:00"
+ },
+ {
+  "id": "vd-10",
+  "minh_hoa": true,
+  "ho_ten": "Nguyễn Văn Khoa",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2002-01-05",
+  "xa_phuong": "Phường Thốt Nốt",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Thốt Nốt",
+  "vi_do": 10.26433,
+  "kinh_do": 105.52408,
+  "ten_mo_hinh": "Bánh tráng gạo lứt Thốt Nốt",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Chế biến nông sản, thực phẩm",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Bánh tráng gạo lứt ăn kiêng",
+  "von_dau_tu": 725,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Kết nối tiêu thụ",
+   "Hỗ trợ vốn vay ưu đãi",
+   "Quảng bá, chuyển đổi số"
+  ],
+  "kho_khan": [
+   "Thời tiết, dịch bệnh",
+   "Giá nguyên liệu biến động"
+  ],
+  "thuan_loi": [
+   "Nguyên liệu tại chỗ",
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-11-07T12:24:00+07:00"
+ },
+ {
+  "id": "vd-11",
+  "minh_hoa": true,
+  "ho_ten": "Huỳnh Minh Hiếu",
+  "chuc_vu": "Tổ trưởng tổ hợp tác",
+  "ngay_sinh": "2005-02-16",
+  "xa_phuong": "Xã Kế Sách",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Kế Sách",
+  "vi_do": 9.76591,
+  "kinh_do": 105.97631,
+  "ten_mo_hinh": "Mắm cá linh Kế Sách",
+  "loai_hinh": "Tổ hợp tác",
+  "linh_vuc": "Chế biến nông sản, thực phẩm",
+  "giai_doan": "Ý tưởng",
+  "san_pham": "Mắm cá linh, nước mắm cá linh",
+  "von_dau_tu": 55,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Kết nối tiêu thụ",
+   "Hỗ trợ thủ tục, pháp lý",
+   "Đào tạo, tập huấn"
+  ],
+  "kho_khan": [
+   "Khó tìm đầu ra",
+   "Giá nguyên liệu biến động"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ",
+   "Có chuyên môn, tay nghề"
+  ],
+  "tao_luc": "2026-11-15T11:57:00+07:00"
+ },
+ {
+  "id": "vd-12",
+  "minh_hoa": true,
+  "ho_ten": "Dương Ngọc Linh",
+  "chuc_vu": "Giám đốc",
+  "ngay_sinh": "2001-07-02",
+  "xa_phuong": "Phường Cái Răng",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Cái Răng",
+  "vi_do": 9.99397,
+  "kinh_do": 105.74563,
+  "ten_mo_hinh": "Bột rau má sấy lạnh Cái Răng",
+  "loai_hinh": "Doanh nghiệp",
+  "linh_vuc": "Chế biến nông sản, thực phẩm",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Bột rau má, bột lá dứa",
+  "von_dau_tu": 540,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Hỗ trợ thủ tục, pháp lý",
+   "Kết nối tiêu thụ"
+  ],
+  "kho_khan": [
+   "Thủ tục pháp lý",
+   "Thời tiết, dịch bệnh",
+   "Khó tìm đầu ra"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ",
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-11-14T10:25:00+07:00"
+ },
+ {
+  "id": "vd-13",
+  "minh_hoa": true,
+  "ho_ten": "Lâm Ngọc Thảo",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2004-08-25",
+  "xa_phuong": "Xã Cờ Đỏ",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Cờ Đỏ",
+  "vi_do": 10.09243,
+  "kinh_do": 105.43065,
+  "ten_mo_hinh": "Lươn không bùn Cờ Đỏ",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Thủy sản",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Lươn thương phẩm nuôi bể bạt",
+  "von_dau_tu": 505,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Đào tạo, tập huấn",
+   "Quảng bá, chuyển đổi số"
+  ],
+  "kho_khan": [
+   "Thời tiết, dịch bệnh",
+   "Thiếu kỹ năng quản lý"
+  ],
+  "thuan_loi": [
+   "Nguyên liệu tại chỗ"
+  ],
+  "tao_luc": "2026-12-01T16:50:00+07:00"
+ },
+ {
+  "id": "vd-14",
+  "minh_hoa": true,
+  "ho_ten": "Lê Quốc Sang",
+  "chuc_vu": "Giám đốc hợp tác xã",
+  "ngay_sinh": "1999-12-28",
+  "xa_phuong": "Xã Châu Thành",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Châu Thành",
+  "vi_do": 9.92733,
+  "kinh_do": 105.80668,
+  "ten_mo_hinh": "Cá thát lát rút xương Châu Thành",
+  "loai_hinh": "Hợp tác xã",
+  "linh_vuc": "Thủy sản",
+  "giai_doan": "Mở rộng",
+  "san_pham": "Chả cá thát lát, cá thát lát rút xương",
+  "von_dau_tu": 2300,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Hỗ trợ mặt bằng",
+   "Đào tạo, tập huấn"
+  ],
+  "kho_khan": [
+   "Thiếu vốn",
+   "Thủ tục pháp lý",
+   "Giá nguyên liệu biến động"
+  ],
+  "thuan_loi": [
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-12-13T10:11:00+07:00"
+ },
+ {
+  "id": "vd-15",
+  "minh_hoa": true,
+  "ho_ten": "Đặng Thanh Tiên",
+  "chuc_vu": "Giám đốc",
+  "ngay_sinh": "2005-04-27",
+  "xa_phuong": "Phường Vĩnh Châu",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Vĩnh Châu",
+  "vi_do": 9.3287,
+  "kinh_do": 105.97958,
+  "ten_mo_hinh": "Tôm thẻ tuần hoàn Vĩnh Châu",
+  "loai_hinh": "Doanh nghiệp",
+  "linh_vuc": "Thủy sản",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Tôm thẻ chân trắng nuôi tuần hoàn",
+  "von_dau_tu": 505,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Đào tạo, tập huấn",
+   "Quảng bá, chuyển đổi số",
+   "Hỗ trợ vốn vay ưu đãi"
+  ],
+  "kho_khan": [
+   "Thủ tục pháp lý",
+   "Thiếu vốn"
+  ],
+  "thuan_loi": [
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-12-09T17:27:00+07:00"
+ },
+ {
+  "id": "vd-16",
+  "minh_hoa": true,
+  "ho_ten": "Lâm Kim Vy",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2006-08-14",
+  "xa_phuong": "Xã Vĩnh Thạnh",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Vĩnh Thạnh",
+  "vi_do": 10.22288,
+  "kinh_do": 105.39637,
+  "ten_mo_hinh": "Ếch giống Vĩnh Thạnh",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Thủy sản",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Ếch giống, ếch thịt",
+  "von_dau_tu": 70,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Đào tạo, tập huấn"
+  ],
+  "kho_khan": [
+   "Thiếu kỹ năng quản lý",
+   "Thiếu vốn",
+   "Thiếu lao động"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ",
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-12-02T19:01:00+07:00"
+ },
+ {
+  "id": "vd-17",
+  "minh_hoa": true,
+  "ho_ten": "Đặng Tấn Trí",
+  "chuc_vu": "Tổ trưởng tổ hợp tác",
+  "ngay_sinh": "2006-03-17",
+  "xa_phuong": "Xã Trần Đề",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Trần Đề",
+  "vi_do": 9.51249,
+  "kinh_do": 106.18064,
+  "ten_mo_hinh": "Cua giống Trần Đề",
+  "loai_hinh": "Tổ hợp tác",
+  "linh_vuc": "Thủy sản",
+  "giai_doan": "Ý tưởng",
+  "san_pham": "Cua biển giống ương bể",
+  "von_dau_tu": 55,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 30,
+  "kien_nghi": [
+   "Kết nối tiêu thụ"
+  ],
+  "kho_khan": [
+   "Khó tìm đầu ra",
+   "Thời tiết, dịch bệnh"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ"
+  ],
+  "tao_luc": "2026-12-08T13:26:00+07:00"
+ },
+ {
+  "id": "vd-18",
+  "minh_hoa": true,
+  "ho_ten": "Đặng Hữu Sang",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "1996-04-10",
+  "xa_phuong": "Xã Phong Điền",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Phong Điền",
+  "vi_do": 9.99936,
+  "kinh_do": 105.66573,
+  "ten_mo_hinh": "Homestay miệt vườn Phong Điền",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Du lịch, dịch vụ",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Lưu trú nhà vườn, trải nghiệm làm bánh",
+  "von_dau_tu": 210,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Quảng bá, chuyển đổi số",
+   "Đào tạo, tập huấn",
+   "Hỗ trợ vốn vay ưu đãi"
+  ],
+  "kho_khan": [
+   "Khó tìm đầu ra",
+   "Giá nguyên liệu biến động"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ"
+  ],
+  "tao_luc": "2026-11-15T17:51:00+07:00"
+ },
+ {
+  "id": "vd-19",
+  "minh_hoa": true,
+  "ho_ten": "Lê Ngọc Diễm",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "1999-11-26",
+  "xa_phuong": "Phường Cái Răng",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Cái Răng",
+  "vi_do": 9.99552,
+  "kinh_do": 105.74549,
+  "ten_mo_hinh": "Xuồng tour chợ nổi Cái Răng",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Du lịch, dịch vụ",
+  "giai_doan": "Mở rộng",
+  "san_pham": "Tour chợ nổi sáng sớm bằng xuồng",
+  "von_dau_tu": 1040,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Quảng bá, chuyển đổi số",
+   "Hỗ trợ vốn vay ưu đãi"
+  ],
+  "kho_khan": [
+   "Khó tìm đầu ra",
+   "Thủ tục pháp lý"
+  ],
+  "thuan_loi": [
+   "Có chuyên môn, tay nghề"
+  ],
+  "tao_luc": "2026-12-06T08:48:00+07:00"
+ },
+ {
+  "id": "vd-20",
+  "minh_hoa": true,
+  "ho_ten": "Danh Thu My",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "1999-02-15",
+  "xa_phuong": "Phường Ninh Kiều",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Ninh Kiều",
+  "vi_do": 10.03324,
+  "kinh_do": 105.77506,
+  "ten_mo_hinh": "Cà phê sách Bến Ninh",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Du lịch, dịch vụ",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Cà phê, không gian đọc cho sinh viên",
+  "von_dau_tu": 800,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Hỗ trợ thủ tục, pháp lý",
+   "Hỗ trợ vốn vay ưu đãi",
+   "Đào tạo, tập huấn"
+  ],
+  "kho_khan": [
+   "Thiếu vốn"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ",
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-11-02T19:50:00+07:00"
+ },
+ {
+  "id": "vd-21",
+  "minh_hoa": true,
+  "ho_ten": "Nguyễn Tấn Khoa",
+  "chuc_vu": "Tổ trưởng tổ hợp tác",
+  "ngay_sinh": "2004-01-01",
+  "xa_phuong": "Phường Ngã Bảy",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Ngã Bảy",
+  "vi_do": 9.81547,
+  "kinh_do": 105.81936,
+  "ten_mo_hinh": "Tour sông nước Ngã Bảy",
+  "loai_hinh": "Tổ hợp tác",
+  "linh_vuc": "Du lịch, dịch vụ",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Tour chợ nổi Ngã Bảy, ẩm thực địa phương",
+  "von_dau_tu": 65,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 30,
+  "kien_nghi": [
+   "Kết nối tiêu thụ",
+   "Đào tạo, tập huấn",
+   "Hỗ trợ vốn vay ưu đãi"
+  ],
+  "kho_khan": [
+   "Thiếu kỹ năng quản lý"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ"
+  ],
+  "tao_luc": "2026-12-10T19:10:00+07:00"
+ },
+ {
+  "id": "vd-22",
+  "minh_hoa": true,
+  "ho_ten": "Huỳnh Văn Duy",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2006-12-17",
+  "xa_phuong": "Phường Ô Môn",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Ô Môn",
+  "vi_do": 10.11211,
+  "kinh_do": 105.61363,
+  "ten_mo_hinh": "Sửa xe lưu động Ô Môn",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Du lịch, dịch vụ",
+  "giai_doan": "Ý tưởng",
+  "san_pham": "Sửa xe máy tận nơi đặt qua Zalo",
+  "von_dau_tu": 40,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 20,
+  "kien_nghi": [
+   "Quảng bá, chuyển đổi số"
+  ],
+  "kho_khan": [
+   "Thiếu vốn",
+   "Thiếu kỹ năng quản lý",
+   "Thời tiết, dịch bệnh"
+  ],
+  "thuan_loi": [
+   "Có chuyên môn, tay nghề",
+   "Được Đoàn, Hội hỗ trợ"
+  ],
+  "tao_luc": "2026-11-04T17:10:00+07:00"
+ },
+ {
+  "id": "vd-23",
+  "minh_hoa": true,
+  "ho_ten": "Võ Kim Tiên",
+  "chuc_vu": "Giám đốc",
+  "ngay_sinh": "2002-10-27",
+  "xa_phuong": "Phường Cái Khế",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Cái Khế",
+  "vi_do": 10.04331,
+  "kinh_do": 105.77915,
+  "ten_mo_hinh": "Đặc sản Tây Đô giao nhanh",
+  "loai_hinh": "Doanh nghiệp",
+  "linh_vuc": "Thương mại, bán hàng online",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Bán đặc sản qua sàn thương mại điện tử",
+  "von_dau_tu": 775,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Quảng bá, chuyển đổi số",
+   "Kết nối tiêu thụ"
+  ],
+  "kho_khan": [
+   "Khó tìm đầu ra",
+   "Thiếu lao động",
+   "Thiếu vốn"
+  ],
+  "thuan_loi": [
+   "Có chuyên môn, tay nghề",
+   "Được Đoàn, Hội hỗ trợ"
+  ],
+  "tao_luc": "2026-11-08T14:36:00+07:00"
+ },
+ {
+  "id": "vd-24",
+  "minh_hoa": true,
+  "ho_ten": "Phạm Minh Trí",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2006-09-18",
+  "xa_phuong": "Phường Tân An",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Tân An",
+  "vi_do": 10.01891,
+  "kinh_do": 105.75716,
+  "ten_mo_hinh": "Livestream nông sản Tân An",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Thương mại, bán hàng online",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Bán trái cây qua livestream",
+  "von_dau_tu": 135,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Quảng bá, chuyển đổi số",
+   "Hỗ trợ vốn vay ưu đãi"
+  ],
+  "kho_khan": [
+   "Thiếu lao động",
+   "Thiếu kỹ năng quản lý",
+   "Khó tìm đầu ra"
+  ],
+  "thuan_loi": [
+   "Chính sách của địa phương"
+  ],
+  "tao_luc": "2026-11-08T17:14:00+07:00"
+ },
+ {
+  "id": "vd-25",
+  "minh_hoa": true,
+  "ho_ten": "Lê Kim Hằng",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2005-12-01",
+  "xa_phuong": "Phường Phú Lợi",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Phú Lợi",
+  "vi_do": 9.59998,
+  "kinh_do": 105.97741,
+  "ten_mo_hinh": "Gạo thơm Sóc Trăng online",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Thương mại, bán hàng online",
+  "giai_doan": "Mở rộng",
+  "san_pham": "Gạo thơm đóng túi bán online",
+  "von_dau_tu": 1955,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Quảng bá, chuyển đổi số",
+   "Hỗ trợ mặt bằng",
+   "Hỗ trợ vốn vay ưu đãi"
+  ],
+  "kho_khan": [
+   "Thiếu kỹ năng quản lý",
+   "Khó tìm đầu ra",
+   "Thiếu vốn"
+  ],
+  "thuan_loi": [
+   "Có chuyên môn, tay nghề",
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-11-06T19:51:00+07:00"
+ },
+ {
+  "id": "vd-26",
+  "minh_hoa": true,
+  "ho_ten": "Võ Ngọc Hằng",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "1997-10-28",
+  "xa_phuong": "Phường Hưng Phú",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Hưng Phú",
+  "vi_do": 10.01224,
+  "kinh_do": 105.79323,
+  "ten_mo_hinh": "Góc hàng Việt Hưng Phú",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Thương mại, bán hàng online",
+  "giai_doan": "Ý tưởng",
+  "san_pham": "Cửa hàng hàng Việt và đặt hàng online",
+  "von_dau_tu": 20,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Hỗ trợ vốn vay ưu đãi",
+   "Kết nối tiêu thụ"
+  ],
+  "kho_khan": [
+   "Thời tiết, dịch bệnh",
+   "Thiếu lao động",
+   "Giá nguyên liệu biến động"
+  ],
+  "thuan_loi": [
+   "Nguyên liệu tại chỗ",
+   "Gia đình hỗ trợ"
+  ],
+  "tao_luc": "2026-12-17T13:50:00+07:00"
+ },
+ {
+  "id": "vd-27",
+  "minh_hoa": true,
+  "ho_ten": "Trần Minh Duy",
+  "chuc_vu": "Giám đốc",
+  "ngay_sinh": "2005-10-03",
+  "xa_phuong": "Phường Bình Thủy",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Bình Thủy",
+  "vi_do": 10.06356,
+  "kinh_do": 105.7409,
+  "ten_mo_hinh": "Cảm biến tưới vườn Bình Thủy",
+  "loai_hinh": "Doanh nghiệp",
+  "linh_vuc": "Công nghệ, chuyển đổi số",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Bộ cảm biến độ ẩm, tưới tự động",
+  "von_dau_tu": 135,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Kết nối tiêu thụ",
+   "Đào tạo, tập huấn"
+  ],
+  "kho_khan": [
+   "Thiếu lao động"
+  ],
+  "thuan_loi": [
+   "Có chuyên môn, tay nghề"
+  ],
+  "tao_luc": "2026-12-13T20:35:00+07:00"
+ },
+ {
+  "id": "vd-28",
+  "minh_hoa": true,
+  "ho_ten": "Dương Văn Trí",
+  "chuc_vu": "Giám đốc",
+  "ngay_sinh": "2001-06-24",
+  "xa_phuong": "Phường Ninh Kiều",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Ninh Kiều",
+  "vi_do": 10.02712,
+  "kinh_do": 105.77888,
+  "ten_mo_hinh": "Phần mềm sổ sách hợp tác xã",
+  "loai_hinh": "Doanh nghiệp",
+  "linh_vuc": "Công nghệ, chuyển đổi số",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Phần mềm ghi chép thu chi cho HTX",
+  "von_dau_tu": 370,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Hỗ trợ mặt bằng",
+   "Quảng bá, chuyển đổi số",
+   "Kết nối tiêu thụ"
+  ],
+  "kho_khan": [
+   "Khó tìm đầu ra",
+   "Thiếu lao động"
+  ],
+  "thuan_loi": [
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-12-17T07:56:00+07:00"
+ },
+ {
+  "id": "vd-29",
+  "minh_hoa": true,
+  "ho_ten": "Lê Hữu Toàn",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2001-08-01",
+  "xa_phuong": "Phường Thới An Đông",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Thới An Đông",
+  "vi_do": 10.09339,
+  "kinh_do": 105.71508,
+  "ten_mo_hinh": "Thiết kế web cho hộ kinh doanh",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Công nghệ, chuyển đổi số",
+  "giai_doan": "Ý tưởng",
+  "san_pham": "Trang bán hàng, mã QR cho cửa hàng nhỏ",
+  "von_dau_tu": 40,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Kết nối tiêu thụ"
+  ],
+  "kho_khan": [
+   "Giá nguyên liệu biến động"
+  ],
+  "thuan_loi": [
+   "Được Đoàn, Hội hỗ trợ"
+  ],
+  "tao_luc": "2026-11-11T15:25:00+07:00"
+ },
+ {
+  "id": "vd-30",
+  "minh_hoa": true,
+  "ho_ten": "Thạch Tấn Phúc",
+  "chuc_vu": "Tổ trưởng tổ hợp tác",
+  "ngay_sinh": "2004-05-27",
+  "xa_phuong": "Xã Thới Lai",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Thới Lai",
+  "vi_do": 10.06563,
+  "kinh_do": 105.55946,
+  "ten_mo_hinh": "Drone phun thuốc Thới Lai",
+  "loai_hinh": "Tổ hợp tác",
+  "linh_vuc": "Công nghệ, chuyển đổi số",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Dịch vụ phun thuốc bằng thiết bị bay",
+  "von_dau_tu": 115,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 30,
+  "kien_nghi": [
+   "Kết nối tiêu thụ",
+   "Quảng bá, chuyển đổi số"
+  ],
+  "kho_khan": [
+   "Thiếu lao động",
+   "Giá nguyên liệu biến động",
+   "Thiếu kỹ năng quản lý"
+  ],
+  "thuan_loi": [
+   "Nguyên liệu tại chỗ",
+   "Chính sách của địa phương"
+  ],
+  "tao_luc": "2026-11-16T12:52:00+07:00"
+ },
+ {
+  "id": "vd-31",
+  "minh_hoa": true,
+  "ho_ten": "Trần Thu Thảo",
+  "chuc_vu": "Tổ trưởng tổ hợp tác",
+  "ngay_sinh": "1997-05-15",
+  "xa_phuong": "Xã Vị Thủy",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Vị Thủy",
+  "vi_do": 9.80871,
+  "kinh_do": 105.53802,
+  "ten_mo_hinh": "Đan lục bình Vị Thủy",
+  "loai_hinh": "Tổ hợp tác",
+  "linh_vuc": "Thủ công mỹ nghệ",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Giỏ, thảm đan lục bình",
+  "von_dau_tu": 580,
+  "vay_nhcsxh": "chua_co_nhu_cau",
+  "so_tien_vay": null,
+  "kien_nghi": [
+   "Đào tạo, tập huấn",
+   "Quảng bá, chuyển đổi số"
+  ],
+  "kho_khan": [
+   "Giá nguyên liệu biến động"
+  ],
+  "thuan_loi": [
+   "Được Đoàn, Hội hỗ trợ",
+   "Gia đình hỗ trợ"
+  ],
+  "tao_luc": "2026-11-09T15:20:00+07:00"
+ },
+ {
+  "id": "vd-32",
+  "minh_hoa": true,
+  "ho_ten": "Danh Thị Tiên",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2006-02-21",
+  "xa_phuong": "Phường Ô Môn",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Ô Môn",
+  "vi_do": 10.10945,
+  "kinh_do": 105.61399,
+  "ten_mo_hinh": "Túi cói thủ công Ô Môn",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Thủ công mỹ nghệ",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Túi xách, hộp quà đan cói",
+  "von_dau_tu": 155,
+  "vay_nhcsxh": "du_kien",
+  "so_tien_vay": 80,
+  "kien_nghi": [
+   "Hỗ trợ mặt bằng"
+  ],
+  "kho_khan": [
+   "Thủ tục pháp lý",
+   "Thời tiết, dịch bệnh",
+   "Thiếu kỹ năng quản lý"
+  ],
+  "thuan_loi": [
+   "Gia đình hỗ trợ"
+  ],
+  "tao_luc": "2026-12-15T14:48:00+07:00"
+ },
+ {
+  "id": "vd-33",
+  "minh_hoa": true,
+  "ho_ten": "Võ Thị Linh",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "2003-03-20",
+  "xa_phuong": "Xã Long Phú",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Long Phú",
+  "vi_do": 9.60774,
+  "kinh_do": 106.11548,
+  "ten_mo_hinh": "Gáo dừa mỹ nghệ Long Phú",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Thủ công mỹ nghệ",
+  "giai_doan": "Ý tưởng",
+  "san_pham": "Chén, muỗng, đèn từ gáo dừa",
+  "von_dau_tu": 15,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 20,
+  "kien_nghi": [
+   "Hỗ trợ vốn vay ưu đãi",
+   "Đào tạo, tập huấn"
+  ],
+  "kho_khan": [
+   "Thủ tục pháp lý"
+  ],
+  "thuan_loi": [
+   "Có chuyên môn, tay nghề",
+   "Được Đoàn, Hội hỗ trợ"
+  ],
+  "tao_luc": "2026-11-14T14:30:00+07:00"
+ },
+ {
+  "id": "vd-34",
+  "minh_hoa": true,
+  "ho_ten": "Nguyễn Bảo Nhi",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "1998-10-20",
+  "xa_phuong": "Phường Sóc Trăng",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Sóc Trăng",
+  "vi_do": 9.603,
+  "kinh_do": 105.9719,
+  "ten_mo_hinh": "Nến thơm tinh dầu Sóc Trăng",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Thủ công mỹ nghệ",
+  "giai_doan": "Đang hoạt động",
+  "san_pham": "Nến thơm, quà lưu niệm",
+  "von_dau_tu": 420,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 100,
+  "kien_nghi": [
+   "Đào tạo, tập huấn"
+  ],
+  "kho_khan": [
+   "Thiếu vốn",
+   "Thủ tục pháp lý",
+   "Giá nguyên liệu biến động"
+  ],
+  "thuan_loi": [
+   "Thị trường ổn định",
+   "Gia đình hỗ trợ"
+  ],
+  "tao_luc": "2026-11-06T14:00:00+07:00"
+ },
+ {
+  "id": "vd-35",
+  "minh_hoa": true,
+  "ho_ten": "Đặng Kim Yến",
+  "chuc_vu": "Chủ hộ kinh doanh",
+  "ngay_sinh": "1998-02-11",
+  "xa_phuong": "Xã Phú Lộc",
+  "dia_chi": "Ấp/khu vực minh họa, Xã Phú Lộc",
+  "vi_do": 9.4285,
+  "kinh_do": 105.73874,
+  "ten_mo_hinh": "Mứt dừa non Phú Lộc",
+  "loai_hinh": "Hộ kinh doanh",
+  "linh_vuc": "Chế biến nông sản, thực phẩm",
+  "giai_doan": "Thử nghiệm",
+  "san_pham": "Mứt dừa non nhiều vị",
+  "von_dau_tu": 50,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 20,
+  "kien_nghi": [
+   "Quảng bá, chuyển đổi số",
+   "Kết nối tiêu thụ",
+   "Hỗ trợ thủ tục, pháp lý"
+  ],
+  "kho_khan": [
+   "Giá nguyên liệu biến động",
+   "Thiếu lao động"
+  ],
+  "thuan_loi": [
+   "Thị trường ổn định"
+  ],
+  "tao_luc": "2026-12-13T18:28:00+07:00"
+ },
+ {
+  "id": "vd-36",
+  "minh_hoa": true,
+  "ho_ten": "Bùi Thanh Thảo",
+  "chuc_vu": "Tổ trưởng tổ hợp tác",
+  "ngay_sinh": "2006-12-25",
+  "xa_phuong": "Phường Ngã Năm",
+  "dia_chi": "Ấp/khu vực minh họa, Phường Ngã Năm",
+  "vi_do": 9.56591,
+  "kinh_do": 105.59677,
+  "ten_mo_hinh": "Vịt chạy đồng Ngã Năm",
+  "loai_hinh": "Tổ hợp tác",
+  "linh_vuc": "Nông nghiệp công nghệ cao",
+  "giai_doan": "Ý tưởng",
+  "san_pham": "Vịt thả đồng truy xuất nguồn gốc",
+  "von_dau_tu": 30,
+  "vay_nhcsxh": "da_vay",
+  "so_tien_vay": 20,
+  "kien_nghi": [
+   "Hỗ trợ mặt bằng"
+  ],
+  "kho_khan": [
+   "Giá nguyên liệu biến động",
+   "Thiếu lao động"
+  ],
+  "thuan_loi": [
+   "Nguyên liệu tại chỗ",
+   "Có chuyên môn, tay nghề"
+  ],
+  "tao_luc": "2026-11-04T19:13:00+07:00"
+ }
+]
