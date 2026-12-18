@@ -112,7 +112,7 @@ function renderNav() {
   const cur = curView();
   const canhBao = isManager() ? S.records().filter((r) => r.xac_minh !== 'da_xac_minh' || health(r).level === 'critical').length : 0;
   const make = (v, mobile) => el('a', { href: '#' + v.id, class: v.id === cur ? 'on' : '', 'aria-current': v.id === cur ? 'page' : null },
-    mobile ? el('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', html: v.icon }) : null,
+    mobile ? el('span', { class: 'tab-ico', 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${v.icon}</svg>` }) : null,
     v.ten, v.id === 'dieu-hanh' && canhBao ? el('span', { class: 'badge-dot', 'aria-label': `${canhBao} việc cần xem` }, String(canhBao)) : null);
   $('#nav-links').replaceChildren(...navVisible().map((v) => make(v, false)));
   $('#tabbar').replaceChildren(...navVisible().map((v) => make(v, true)));

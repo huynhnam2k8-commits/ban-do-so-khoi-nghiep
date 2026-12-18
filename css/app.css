@@ -368,7 +368,8 @@ footer.foot .wrap { display: grid; gap: 6px; border-top: 1px solid var(--border-
     border-radius: 24px; padding: 6px; box-shadow: var(--shadow-float);
   }
   .tabbar a { display: grid; justify-items: center; gap: 2px; text-decoration: none; color: var(--text-secondary); font-size: 10.5px; font-weight: 600; padding: 5px 0; border-radius: 16px; position: relative; }
-  .tabbar a svg { width: 22px; height: 22px; }
+  .tabbar a svg { width: 22px; height: 22px; display: block; }
+  .tabbar .tab-ico { display: grid; place-items: center; height: 22px; }
   .tabbar a.on { color: var(--brand-blue); background: rgba(0,113,227,.08); }
   .tabbar .badge-dot { position: absolute; top: 0; right: 14%; }
   body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
