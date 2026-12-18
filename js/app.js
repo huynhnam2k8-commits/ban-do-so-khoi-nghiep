@@ -1,5 +1,5 @@
 // Bản đồ số Thanh niên khởi nghiệp Cần Thơ: 3 góc nhìn Cán bộ / Thanh niên / Công khai
-import * as S from './store.js?v=3';
+import * as S from './store.js?v=4';
 
 /* ---------- Tiện ích ---------- */
 function el(tag, attrs = {}, ...kids) {
@@ -358,6 +358,8 @@ function drawMap(rs, box) {
     cum.addLayer(m);
   });
   map.addLayer(cum);
+  const vo = box.closest('.map-main');
+  if (vo) { map.on('popupopen', () => vo.classList.add('popup-on')); map.on('popupclose', () => vo.classList.remove('popup-on')); }
   if (me) L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16] }) }).addTo(map);
   if (hasFilter() && markers.size) map.fitBounds(L.latLngBounds([...markers.values()].map((m) => m.getLatLng())).pad(0.3), { maxZoom: 14 });
   // Chú giải
