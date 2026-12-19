@@ -2,35 +2,25 @@
 -- CHƯA chạy trên máy chủ. Chạy sau 01_schema.sql và 02_xa_phuong_seed.sql khi Thành Đoàn sẵn sàng.
 -- Ánh xạ từ bản dùng thử (localStorage) sang bảng: xem docs/CSDL_SAN_SANG.md
 
--- 1. Phân cấp: TP → Xã/Phường (bảng xa_phuong đã có) → Đơn vị cơ sở (CUhoi) → mô hình
-create table public.don_vi (
-  id text primary key,                                   -- ví dụ: phuong-ninh-kieu-1
-  ten text not null check (char_length(btrim(ten)) between 2 and 120),
-  xa_phuong text not null references public.xa_phuong (ten),
-  sdt_lien_he text check (char_length(sdt_lien_he) <= 20),
-  tao_luc timestamptz not null default now()
-);
-create index don_vi_xa on public.don_vi (xa_phuong);
+-- 1. Phân cấp: TP → Xã/Phường (bảng xa_phuong đã có) → mô hình.
+--    Người xem không đăng nhập ở chế độ Công khai: chỉ thấy mô hình đã xác minh và đồng ý công khai.
 
--- 2. Vai trò 5 cấp và phạm vi phụ trách (thay cho vai_tro 2 mức ở ho_so)
+-- 2. Vai trò (Thanh niên, CBQL Xã/Phường, CBQL Thành phố) và phạm vi phụ trách (thay cho vai_tro 2 mức ở ho_so)
 alter table public.ho_so drop constraint if exists ho_so_vai_tro_check;
 alter table public.ho_so add constraint ho_so_vai_tro_check
-  check (vai_tro in ('thanh_nien', 'cuhoi', 'cbql_xa', 'cbql_tp', 'quan_ly'));
+  check (vai_tro in ('thanh_nien', 'cbql_xa', 'cbql_tp', 'quan_ly'));
 create table public.pham_vi (
   user_id uuid not null references auth.users (id) on delete cascade,
-  xa_phuong text references public.xa_phuong (ten),     -- CBQL Xã/Phường
-  don_vi text references public.don_vi (id),            -- CUhoi
-  constraint mot_loai check ((xa_phuong is null) <> (don_vi is null)),
-  primary key (user_id, xa_phuong, don_vi)
+  xa_phuong text not null references public.xa_phuong (ten),   -- CBQL Xã/Phường được giao
+  primary key (user_id, xa_phuong)
 );
 
 -- 3. Trường mới trên phiếu (mỗi lần cập nhật là một dòng, giữ lịch sử như cũ)
 alter table public.phieu
-  add column don_vi text references public.don_vi (id),
   add column sdt_cong_khai text check (char_length(sdt_cong_khai) <= 20),
   add column zalo boolean not null default false,
   add column hien_sdt_lien_he boolean not null default false,
-  add column cau_hoi_cuhoi text check (char_length(cau_hoi_cuhoi) <= 500),
+  add column cau_hoi_can_bo text check (char_length(cau_hoi_can_bo) <= 500),   -- câu hỏi gửi cán bộ Đoàn
   add column slogan text check (char_length(slogan) <= 80),
   add column cau_chuyen jsonb not null default '{}'::jsonb   -- {nguon_goc, nguoi_lam, dac_trung}, mỗi ý ≤ 400 ký tự
     check (jsonb_typeof(cau_chuyen) = 'object'),
@@ -98,7 +88,6 @@ create table public.media (
 );
 
 -- Bật RLS cho mọi bảng mới; chính sách chi tiết theo cấp viết khi Thành Đoàn chốt danh sách đơn vị.
-alter table public.don_vi enable row level security;
 alter table public.pham_vi enable row level security;
 alter table public.mo_hinh enable row level security;
 alter table public.ho_tro enable row level security;

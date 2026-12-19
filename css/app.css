@@ -543,7 +543,6 @@ body.no-scroll { overflow: hidden; }
 /* Vai trò mới */
 .login-dot.cbql_city { background: var(--brand-blue); }
 .login-dot.cbql_ward { background: #6366F1; }
-.login-dot.cuhoi { background: var(--brand-sky); }
 .demo-grid { display: grid; gap: 8px; }
 @media (min-width: 560px) { .demo-grid { grid-template-columns: 1fr 1fr; } }
 .scope-bar { position: sticky; top: var(--nav-h); z-index: 40; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 16px; font-size: 12.5px; font-weight: 600; color: var(--brand-blue-deep); background: rgba(232, 243, 255, .92); backdrop-filter: saturate(180%) blur(12px); -webkit-backdrop-filter: saturate(180%) blur(12px); border-bottom: 1px solid var(--border-hairline); text-align: center; }

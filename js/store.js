@@ -22,16 +22,15 @@ export const VI_TRI_QC = { hero_spotlight: 'Dải Tiêu điểm trang chủ', fe
 export const GOI_QC = [7, 14, 30];
 export const TRANG_THAI_QC = { cho_duyet: 'Chờ duyệt', da_duyet: 'Đã duyệt', tu_choi: 'Không duyệt' };
 
-/* ---------- Phân cấp: TP → Xã/Phường → Đơn vị cơ sở (CUhoi) → mô hình ----------
-   Mỗi xã, phường có 2 đơn vị cơ sở minh họa. Khi Thành Đoàn có danh sách thật,
-   thay hàm này bằng bảng don_vi trong cơ sở dữ liệu (xem sql/03_vong5.sql). */
+/* ---------- Trường don_vi cũ (bản thử vòng 5) ----------
+   Giao diện không còn dùng; giữ hàm để hồ sơ cũ có trường này vẫn đọc được. */
 const boDau = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
 export const slug = (t) => boDau(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const tenNgan = (xa) => String(xa || '').replace(/^(Phường|Xã)\s+/, '');
 const tenDV = new Map();
 export function donVi(xa) {
   if (!xa) return [];
-  return [1, 2].map((n) => { const u = { id: `${slug(xa)}-${n}`, ten: `CUhoi ${tenNgan(xa)} ${n}`, xa }; tenDV.set(u.id, u.ten); return u; });
+  return [1, 2].map((n) => { const u = { id: `${slug(xa)}-${n}`, ten: `Đơn vị ${tenNgan(xa)} ${n}`, xa }; tenDV.set(u.id, u.ten); return u; });
 }
 export function tenDonVi(id) {
   if (!id) return '';

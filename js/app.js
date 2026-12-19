@@ -1,5 +1,5 @@
 // Bản đồ số Thanh niên khởi nghiệp Cần Thơ: 3 góc nhìn Cán bộ / Thanh niên / Công khai
-import * as S from './store.js?v=7';
+import * as S from './store.js?v=8';
 import { nenAnh, dungLuong, GIOI_HAN_KB } from './imageCompress.js?v=1';
 
 /* ---------- Tiện ích ---------- */
@@ -151,9 +151,9 @@ const hsBadge = (h) => el('span', { class: 'hs hs-' + h.level, title: MUC[h.leve
 
 /* ---------- Vai trò, phân cấp và đăng nhập dùng thử ----------
    Mặc định ai mở trang cũng ở chế độ Công khai. Các vai trò khác phải đăng nhập.
-   Phân cấp 4 tầng: TP Cần Thơ → Xã/Phường → Đơn vị cơ sở (CUhoi) → mô hình.
-   Cấp 4 CBQL Thành phố thấy toàn bộ; cấp 3 CBQL cơ sở chỉ quản xã/phường được giao;
-   cấp 2 CUhoi chỉ quản đơn vị của mình; cấp 1 Thanh niên chỉ quản hồ sơ của mình.
+   Phân cấp: TP Cần Thơ → Xã/Phường → mô hình. Người xem không đăng nhập ở chế độ Công khai.
+   Cấp 3 CBQL Thành phố thấy toàn bộ; cấp 2 CBQL Xã/Phường chỉ quản xã/phường được giao;
+   cấp 1 Thanh niên chỉ quản hồ sơ của mình.
    Người cùng cấp không sửa được địa bàn của nhau.
    Đây là đăng nhập DÙNG THỬ (tài khoản ghi sẵn, kiểm tra ngay trên trình duyệt), chưa phải bảo mật thật:
    dữ liệu vẫn lưu trên từng máy. Khi chuyển dữ liệu lên máy chủ (Supabase) sẽ thay bằng đăng nhập thật. */
@@ -161,8 +161,6 @@ const TK_THU = [
   { tk: 'canbo', mk: 'canbo123', vai: 'cbql_city', ten: 'Trần Quản Lý' },
   { tk: 'cbql.ninhkieu', mk: 'cbql123', vai: 'cbql_ward', ten: 'Nguyễn Văn A', xa: ['Phường Ninh Kiều'] },
   { tk: 'cbql.cairang', mk: 'cbql123', vai: 'cbql_ward', ten: 'Lê Thị B', xa: ['Phường Cái Răng'] },
-  { tk: 'cuhoi.ninhkieu1', mk: 'cuhoi123', vai: 'cuhoi', ten: 'Phạm Minh C', dv: ['phuong-ninh-kieu-1'], dv_ten: 'CUhoi Ninh Kiều 1' },
-  { tk: 'cuhoi.ninhkieu2', mk: 'cuhoi123', vai: 'cuhoi', ten: 'Võ Thảo D', dv: ['phuong-ninh-kieu-2'], dv_ten: 'CUhoi Ninh Kiều 2' },
   { tk: 'thanhnien', mk: 'thanhnien123', vai: 'youth', ten: 'Thanh niên (dùng thử)', ho_so: 'vd-01' },
 ];
 const AUTH = 'ct_auth', YOUTH_LINK = 'ct_youth_link';
@@ -172,30 +170,30 @@ try { const a = JSON.parse(localStorage.getItem(AUTH) || 'null'); auth = a && TK
 const params = new URLSearchParams(location.search);
 let role = auth ? auth.vai : 'public';
 if (params.get('mode') === 'public') role = 'public';
-const RANK = { public: 0, youth: 1, cuhoi: 2, cbql_ward: 3, cbql_city: 4 };
-const VAI_TEN = { cbql_city: 'CBQL Thành phố', cbql_ward: 'CBQL cơ sở', cuhoi: 'CUhoi', youth: 'Thanh niên', public: 'Công khai' };
-const VAI_DAI = { cbql_city: 'Cán bộ quản lý Thành phố', cbql_ward: 'Cán bộ quản lý Xã/Phường', cuhoi: 'Đơn vị / Nhóm cơ sở (CUhoi)', youth: 'Thanh niên', public: 'Công khai' };
+// Mức quyền nội bộ (giữ số cũ để các điều kiện >= 3 không đổi); số cấp hiển thị nằm ở CAP
+const RANK = { public: 0, youth: 1, cbql_ward: 3, cbql_city: 4 };
+const CAP = { youth: 1, cbql_ward: 2, cbql_city: 3 };
+const VAI_TEN = { cbql_city: 'CBQL Thành phố', cbql_ward: 'CBQL Xã/Phường', youth: 'Thanh niên', public: 'Công khai' };
+const VAI_DAI = { cbql_city: 'Cán bộ quản lý Thành phố', cbql_ward: 'Cán bộ quản lý Xã/Phường', youth: 'Thanh niên', public: 'Công khai' };
 const rank = () => RANK[role] || 0;
 const isPublic = () => role === 'public';
-// Cán bộ các cấp (CUhoi trở lên): thấy chỉ số sức khỏe, cảnh báo, bộ lọc nâng cao
+// Cán bộ quản lý (Xã/Phường, Thành phố): thấy chỉ số sức khỏe, cảnh báo, bộ lọc nâng cao
 const isManager = () => rank() >= 2;
 const xaNgan = (x) => (x || '').replace(/^Phường /, 'P. ').replace(/^Xã /, 'X. ');
 function phamVi() {
   if (!auth) return '';
   if (role === 'cbql_city') return 'toàn TP. Cần Thơ';
   if (role === 'cbql_ward') return ((auth && auth.xa) || []).map(xaNgan).join(', ');
-  if (role === 'cuhoi') return auth.dv_ten || ((auth && auth.dv) || []).map(S.tenDonVi).join(', ');
   if (role === 'youth') return 'hồ sơ của mình';
   return '';
 }
-const scopeText = () => (rank() && auth ? `Cấp ${rank()} • ${VAI_TEN[role]} • Phụ trách: ${phamVi()}` : '');
+const scopeText = () => (rank() && auth ? `Cấp ${CAP[role]} • ${VAI_TEN[role]} • Phụ trách: ${phamVi()}` : '');
 // Hồ sơ nằm trong địa bàn tài khoản đang đăng nhập phụ trách
 function inScope(rec) {
   if (!rec || !auth || isPublic()) return false;
   const d = S.latest(rec);
   if (role === 'cbql_city') return true;
   if (role === 'cbql_ward') return ((auth && auth.xa) || []).includes(d.xa_phuong);
-  if (role === 'cuhoi') return ((auth && auth.dv) || []).includes(d.don_vi);
   if (role === 'youth') return rec.id === S.myId();
   return false;
 }
@@ -282,7 +280,7 @@ function doiVai(vaiMoi) {
   role = vaiMoi;
   mauTheo = isManager() ? 'suc_khoe' : 'linh_vuc';
   clearFilter();
-  tkMode = rank() >= 3 ? 'chi-tiet' : 'don-gian';
+  tkMode = 'chi-tiet';
   form = null; editingId = null; step = 1; wizErr = '';
   if (drawerId) closeDrawer();
   if (sum) closeSummary();
@@ -318,11 +316,10 @@ function openLogin() {
   const mkIn = el('input', { class: 'input', id: 'lg-mk', type: 'password', autocomplete: 'current-password' });
   const vai = (cls, ten, mo) => el('li', {}, el('span', { class: 'login-dot ' + cls, 'aria-hidden': 'true' }), el('div', {}, el('strong', {}, ten), el('span', {}, mo)));
   const giaiThich = el('ul', { class: 'role-list' },
-    vai('public', 'Công khai (không cần đăng nhập)', 'Xem bản đồ, gian hàng và câu chuyện sản phẩm của mô hình đã xác minh. Bấm "Liên hệ mua" để thấy SĐT nếu chủ cơ sở cho phép.'),
+    vai('public', 'Công khai (không cần đăng nhập)', 'Xem bản đồ, gian hàng, câu chuyện sản phẩm và thống kê đơn giản. Bấm "Liên hệ mua" để thấy SĐT công khai nếu chủ cơ sở cho phép.'),
     vai('youth', 'Cấp 1 · Thanh niên', 'Khai báo, sửa hoặc bỏ tiệm hồ sơ của chính mình, thêm ảnh và câu chuyện sản phẩm.'),
-    vai('cuhoi', 'Cấp 2 · CUhoi (đơn vị, nhóm cơ sở)', 'Quản lý mô hình thuộc đơn vị mình: sửa, bỏ tiệm, ghi hỗ trợ, xem thống kê đơn giản.'),
-    vai('cbql_ward', 'Cấp 3 · CBQL Xã/Phường', 'Quản lý trong xã, phường được giao: duyệt hồ sơ, khôi phục từ kho lưu trữ, xóa vĩnh viễn, thống kê chi tiết.'),
-    vai('cbql_city', 'Cấp 4 · CBQL Thành phố', 'Toàn quyền: mọi địa bàn, Tiêu điểm nổi bật, duyệt Booking quảng cáo, gắn clip hướng dẫn.'));
+    vai('cbql_ward', 'Cấp 2 · CBQL Xã/Phường', 'Quản lý trong xã, phường được giao: duyệt hồ sơ, khôi phục từ kho lưu trữ, xóa vĩnh viễn, thống kê chi tiết.'),
+    vai('cbql_city', 'Cấp 3 · CBQL Thành phố', 'Toàn quyền: mọi địa bàn, Tiêu điểm nổi bật, duyệt Booking quảng cáo, gắn clip hướng dẫn.'));
   let body;
   if (role !== 'public' && auth) {
     body = [el('h2', { id: 'lg-title' }, 'Tài khoản'),
@@ -335,7 +332,7 @@ function openLogin() {
         el('button', { class: 'btn btn-primary', type: 'button', onclick: dangXuat }, 'Đăng xuất'))];
   } else {
     const thu = (t) => el('button', { type: 'button', class: 'demo-acc', onclick: () => { tkIn.value = t.tk; mkIn.value = t.mk; err.hidden = true; } },
-      el('span', { class: 'login-dot ' + t.vai, 'aria-hidden': 'true' }), el('span', {}, el('strong', {}, `${VAI_TEN[t.vai]}${t.xa ? ' · ' + xaNgan(t.xa[0]) : t.dv_ten ? ' · ' + t.dv_ten.replace('CUhoi ', '') : ''}`), el('code', {}, `${t.tk} / ${t.mk}`)), el('em', {}, 'Điền sẵn'));
+      el('span', { class: 'login-dot ' + t.vai, 'aria-hidden': 'true' }), el('span', {}, el('strong', {}, `${VAI_TEN[t.vai]}${t.xa ? ' · ' + xaNgan(t.xa[0]) : ''}`), el('code', {}, `${t.tk} / ${t.mk}`)), el('em', {}, 'Điền sẵn'));
     body = [el('h2', { id: 'lg-title' }, 'Đăng nhập'),
       el('p', { class: 'muted' }, 'Không đăng nhập vẫn xem được bản đồ ở chế độ Công khai. Mỗi vai trò làm được những việc sau:'),
       giaiThich,
@@ -370,13 +367,13 @@ function closeLogin() {
 
 /* ---------- Bộ lọc theo tính chất (nhiều trường) ----------
    Trong một nhóm: chọn nhiều thì lấy HOẶC. Giữa các nhóm: lấy VÀ. */
-const loc = { q: '', kho: '', xa_phuong: [], don_vi: [], linh_vuc: [], giai_doan: [], loai_hinh: [], von: [], vay: [], suc_khoe: [], xac_minh: [], du_lieu: [], cap_nhat: [] };
+const loc = { q: '', kho: '', xa_phuong: [], linh_vuc: [], giai_doan: [], loai_hinh: [], von: [], vay: [], suc_khoe: [], xac_minh: [], du_lieu: [], cap_nhat: [] };
 const NHOM_VON = { duoi100: ['Dưới 100 triệu', (v) => v < 100], '100-500': ['100–500 triệu', (v) => v >= 100 && v < 500], '500-1000': ['500 triệu – 1 tỷ', (v) => v >= 500 && v < 1000], tren1ty: ['Trên 1 tỷ', (v) => v >= 1000] };
 const DU_LIEU = {
   co_anh: ['Có ảnh cơ sở', (r) => S.photos(r).length > 0],
   co_cau_chuyen: ['Có câu chuyện sản phẩm', (r, d) => !!(d.cau_chuyen && (d.cau_chuyen.nguon_goc || d.cau_chuyen.dac_trung))],
   co_sdt: ['Có SĐT công khai', (r, d) => !!(d.sdt_cong_khai && d.hien_sdt_lien_he)],
-  co_cau_hoi: ['Có câu hỏi gửi CUhoi', (r, d) => !!(d.cau_hoi_cuhoi || '').trim(), 2],
+  co_cau_hoi: ['Có câu hỏi gửi cán bộ', (r, d) => !!(d.cau_hoi_cuhoi || '').trim(), 2],
 };
 const CAP_NHAT = { '30': ['Cập nhật trong 30 ngày', (n) => n <= 30], '90': ['Quá 90 ngày chưa cập nhật', (n) => n > 90] };
 function khopNhom(r, d, key, ds = loc[key]) {
@@ -395,10 +392,10 @@ function khopTu(r, d, q) {
   if (!q) return true;
   const cc = d.cau_chuyen || {};
   const rieng = canSee(r) ? [d.sdt, d.sdt_cong_khai, d.cau_hoi_cuhoi] : [d.hien_sdt_lien_he ? d.sdt_cong_khai : ''];
-  return [d.ten_mo_hinh, d.san_pham, d.ho_ten, d.xa_phuong, S.tenDonVi(d.don_vi), d.slogan, cc.nguon_goc, cc.nguoi_lam, cc.dac_trung, ...rieng]
+  return [d.ten_mo_hinh, d.san_pham, d.ho_ten, d.xa_phuong, d.slogan, cc.nguon_goc, cc.nguoi_lam, cc.dac_trung, ...rieng]
     .join(' ').toLowerCase().replace(/[\s.]/g, ' ').includes(q) || (q.replace(/\D/g, '').length >= 4 && rieng.join(' ').replace(/\D/g, '').includes(q.replace(/\D/g, '')));
 }
-const NHOM_KEYS = ['xa_phuong', 'don_vi', 'linh_vuc', 'giai_doan', 'loai_hinh', 'von', 'vay', 'suc_khoe', 'xac_minh', 'du_lieu', 'cap_nhat'];
+const NHOM_KEYS = ['xa_phuong', 'linh_vuc', 'giai_doan', 'loai_hinh', 'von', 'vay', 'suc_khoe', 'xac_minh', 'du_lieu', 'cap_nhat'];
 function filtered(boQua) {
   const q = loc.q.trim().toLowerCase();
   return visible().filter((r) => {
@@ -417,7 +414,6 @@ function nhanLoc(k, v) {
   if (k === 'xac_minh') return S.XAC_MINH[v];
   if (k === 'du_lieu') return DU_LIEU[v][0];
   if (k === 'cap_nhat') return CAP_NHAT[v][0];
-  if (k === 'don_vi') return S.tenDonVi(v);
   return v;
 }
 // Các chip đang lọc, bấm để bỏ từng điều kiện
@@ -448,7 +444,6 @@ function openFilterSheet() {
         const b = el('button', { type: 'button', class: 'chip flt-chip' + (nhap[key].includes(v) ? ' on' : ''), 'aria-pressed': String(nhap[key].includes(v)) }, t);
         b.addEventListener('click', () => {
           nhap[key] = nhap[key].includes(v) ? nhap[key].filter((x) => x !== v) : [...nhap[key], v];
-          if (key === 'xa_phuong') nhap.don_vi = nhap.don_vi.filter((id) => nhap.xa_phuong.some((x) => S.donVi(x).some((u) => u.id === id)));
           ve();
         });
         return b;
@@ -457,10 +452,8 @@ function openFilterSheet() {
   const ve = () => {
     const nguon = visible();
     const xas = [...new Set(nguon.map((r) => S.latest(r).xa_phuong))].sort((a, b) => a.localeCompare(b, 'vi'));
-    const dvs = nhap.xa_phuong.flatMap((x) => S.donVi(x)).filter((u) => nguon.some((r) => S.latest(r).don_vi === u.id));
     body.replaceChildren(...[
       nhom('xa_phuong', 'Xã, phường', xas.map((x) => [x, x]), `(${xas.length} nơi có mô hình)`),
-      nhap.xa_phuong.length ? nhom('don_vi', 'Đơn vị cơ sở (CUhoi)', dvs.map((u) => [u.id, u.ten])) : null,
       nhom('linh_vuc', 'Lĩnh vực', S.LINH_VUC.map((x) => [x, x])),
       nhom('giai_doan', 'Giai đoạn, trạng thái hoạt động', S.GIAI_DOAN.map((x) => [x, x])),
       nhom('loai_hinh', 'Loại hình', S.LOAI_HINH.map((x) => [x, x])),
@@ -837,7 +830,7 @@ function openEditSheet(id) {
   openModal(`Sửa: ${d.ten_mo_hinh}`, (close) => {
     const khoi1 = el('section', { class: 'ed-block' },
       el('h3', {}, 'Cập nhật thông tin'),
-      el('p', { class: 'muted' }, 'Sửa thông tin, SĐT, đơn vị CUhoi, ảnh và câu chuyện sản phẩm. Mỗi lần gửi được lưu thành một mốc lịch sử mới, mốc cũ vẫn giữ.'),
+      el('p', { class: 'muted' }, 'Sửa thông tin, SĐT công khai, ảnh và câu chuyện sản phẩm. Mỗi lần gửi được lưu thành một mốc lịch sử mới, mốc cũ vẫn giữ.'),
       el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => moPhieuSua(id) }, 'Mở phiếu cập nhật'));
     let khoi2;
     if (rec.luu_tru) {
@@ -937,15 +930,15 @@ function nhung(u) {
 }
 const BAI_HOC = [
   { id: 'tn-khai-bao', nhom: 'Thanh niên', vai: 'youth', ten: 'Khai báo mô hình mới và bật định vị', thoi_luong: '01:40', di: 'khai-bao',
-    buoc: ['Đăng nhập, vào mục Khai báo.', 'Bước 1: nhập họ tên, SĐT, chọn xã/phường và đơn vị CUhoi.', 'Bấm "Lấy vị trí hiện tại" hoặc chạm vào bản đồ để ghim cơ sở.', 'Điền mô hình, vốn vay rồi bấm "Gửi phiếu". Cán bộ sẽ xác minh.'] },
+    buoc: ['Đăng nhập, vào mục Khai báo.', 'Bước 1: nhập họ tên, SĐT, chọn xã/phường, bật SĐT công khai nếu muốn khách gọi.', 'Bấm "Lấy vị trí hiện tại" hoặc chạm vào bản đồ để ghim cơ sở.', 'Điền mô hình, vốn vay rồi bấm "Gửi phiếu". Cán bộ sẽ xác minh.'] },
   { id: 'tn-gian-hang', nhom: 'Thanh niên', vai: 'youth', ten: 'Chụp ảnh nhẹ và viết câu chuyện sản phẩm', thoi_luong: '01:25', di: 'khai-bao',
     buoc: ['Ở bước 2 của phiếu, bấm "Chụp ảnh" hoặc "Chọn từ máy" (tối đa 3 ảnh, tự nén nhẹ).', 'Điền khẩu hiệu và 3 ý: Nguồn gốc, Người làm ra, Điểm đặc trưng.', 'Bật "Cho phép hiện SĐT khi khách bấm Liên hệ mua" nếu muốn khách gọi mua.', 'Gửi phiếu. Câu chuyện hiện ở thẻ Gian hàng của hồ sơ.'] },
-  { id: 'cu-sua', nhom: 'CUhoi', vai: 'cuhoi', ten: 'Dùng nút Sửa để cập nhật hoặc bỏ tiệm', thoi_luong: '01:15', di: 'ban-do',
+  { id: 'cu-sua', nhom: 'Thanh niên', vai: 'youth', ten: 'Dùng nút Sửa để cập nhật hoặc bỏ tiệm', thoi_luong: '01:15', di: 'ban-do',
     buoc: ['Mở hồ sơ trên bản đồ hoặc trong Thống kê, bấm "Sửa".', 'Chọn "Mở phiếu cập nhật" để sửa thông tin, mỗi lần gửi là một mốc lịch sử.', 'Cơ sở ngừng hoạt động: chọn lý do ở mục "Bỏ tiệm" rồi bấm "Chuyển vào kho lưu trữ".', 'Bấm nhầm thì bấm "Hoàn tác" trên thông báo.'] },
-  { id: 'cu-thong-ke', nhom: 'CUhoi', vai: 'cuhoi', ten: 'Xem thống kê đơn giản, gọi và xử lý mục cần hỏi thăm', thoi_luong: '01:05', di: 'thong-ke',
-    buoc: ['Vào Thống kê: xem 4 chỉ số, lượt xem, lượt bấm liên hệ.', 'Ở thẻ "Cần ghé hỏi thăm", bấm Gọi hoặc Zalo cho từng cơ sở.', 'Bấm "Ghi hỗ trợ" để lưu nội dung đã hỗ trợ vào nhật ký.'] },
+  { id: 'cu-thong-ke', nhom: 'Công khai', vai: 'public', ten: 'Tìm gian hàng, bấm Liên hệ mua và xem thống kê đơn giản', thoi_luong: '01:05', di: 'thong-ke',
+    buoc: ['Không cần đăng nhập. Vào Bản đồ số, gõ tên sản phẩm hoặc bấm "Lọc theo tính chất".', 'Mở gian hàng, bấm "Liên hệ mua" để hiện SĐT công khai, gọi hoặc nhắn Zalo.', 'Vào Thống kê: xem số mô hình, lượt xem, lượt bấm liên hệ và mô hình được quan tâm nhiều nhất.'] },
   { id: 'cb-loc', nhom: 'CBQL', vai: 'cbql_ward', ten: 'Phân quyền, lọc nhiều tính chất và so sánh Xã/Phường', thoi_luong: '01:55', di: 'thong-ke',
-    buoc: ['Mỗi tài khoản chỉ thấy và sửa địa bàn được giao, ghi ở dải "Cấp… Phụ trách…" đầu trang.', 'Bấm "Lọc theo tính chất": chọn nhiều ý trong một nhóm, kết hợp nhiều nhóm.', 'Ở Thống kê > Chi tiết, bấm tên xã/phường trong bảng phân cấp để xem từng CUhoi.'] },
+    buoc: ['Mỗi tài khoản chỉ thấy và sửa địa bàn được giao, ghi ở dải "Cấp… Phụ trách…" đầu trang.', 'Bấm "Lọc theo tính chất": chọn nhiều ý trong một nhóm, kết hợp nhiều nhóm.', 'Ở Thống kê > Chi tiết, bấm tên xã/phường trong bảng phân cấp để xem từng mô hình.'] },
   { id: 'cb-duyet', nhom: 'CBQL', vai: 'cbql_city', ten: 'Duyệt hồ sơ, quản lý Tiêu điểm và Booking quảng cáo', thoi_luong: '02:15', di: 'dieu-hanh',
     buoc: ['Điều hành > Kiểm duyệt: bấm "Xác minh" hoặc "Yêu cầu bổ sung".', 'Điều hành > Kho lưu trữ: khôi phục cơ sở đã bỏ tiệm nếu hoạt động lại.', 'CBQL Thành phố: Điều hành > Tiêu điểm để thêm thông báo, sự kiện.', 'Điều hành > Booking QC: duyệt, dừng quảng cáo, xem lượt hiển thị và lượt bấm.'] },
 ];
@@ -954,8 +947,8 @@ const daXem = () => { try { return JSON.parse(localStorage.getItem(DA_XEM) || '[
 const SLIDE_GT = [
   ['Định vị từng mô hình', 'Thanh niên tự khai báo trên điện thoại, ghim vị trí cơ sở lên bản đồ số TP. Cần Thơ.'],
   ['Gian hàng số, câu chuyện sản phẩm', 'Mỗi mô hình có gian hàng riêng: ảnh, nguồn gốc, người làm ra, nút Liên hệ mua.'],
-  ['Cảnh báo sớm, đồng hành', 'Hệ thống chấm điểm sức khỏe, báo cơ sở cần hỏi thăm cho CUhoi và cán bộ phụ trách.'],
-  ['Phân cấp rõ ràng', 'Thành phố, Xã/Phường, CUhoi, Thanh niên: mỗi cấp thấy và làm đúng phần việc của mình.'],
+  ['Cảnh báo sớm, đồng hành', 'Hệ thống chấm điểm sức khỏe, báo cơ sở cần hỏi thăm cho cán bộ phụ trách.'],
+  ['Phân cấp rõ ràng', 'Thành phố, Xã/Phường, Thanh niên và người xem Công khai: mỗi cấp thấy và làm đúng phần việc của mình.'],
 ];
 function khungClip(url, title) {
   const e = nhung(url);
@@ -1001,7 +994,7 @@ function cinemaCard() {
 }
 let hdTab = 'tat-ca';
 function viewHuongDan() {
-  const NHOM = [['tat-ca', 'Tất cả'], ['Thanh niên', 'Thanh niên'], ['CUhoi', 'CUhoi'], ['CBQL', 'CBQL']];
+  const NHOM = [['tat-ca', 'Tất cả'], ['Công khai', 'Công khai'], ['Thanh niên', 'Thanh niên'], ['CBQL', 'CBQL']];
   const ds = BAI_HOC.filter((b) => hdTab === 'tat-ca' || b.nhom === hdTab), xem = daXem();
   return el('div', { class: 'view' },
     el('section', { class: 'page-head' }, el('div', { class: 'wrap' }, el('h1', {}, 'Hướng dẫn sử dụng'), el('p', {}, 'Clip ngắn cho từng vai trò. Chưa có clip thì làm theo các bước bằng chữ.'),
@@ -1225,7 +1218,7 @@ function viewTongQuan() {
   const clip = el('section', { class: 'band' }, el('div', { class: 'wrap clip-row' },
     cinemaCard(),
     el('div', { class: 'clip-side' }, el('h2', { class: 'section-title' }, 'Xem để dùng ngay.'),
-      el('p', { class: 'section-sub' }, 'Clip giới thiệu nền tảng và thư viện hướng dẫn ngắn cho Thanh niên, CUhoi, cán bộ quản lý.'),
+      el('p', { class: 'section-sub' }, 'Clip giới thiệu nền tảng và thư viện hướng dẫn ngắn cho người xem Công khai, Thanh niên, cán bộ quản lý.'),
       el('a', { class: 'btn btn-primary', href: '#huong-dan' }, 'Mở thư viện hướng dẫn'))));
   const qc = el('section', { class: 'band band-grey' }, el('div', { class: 'wrap' }, el('div', { class: 'card qc-cta' },
     el('div', {}, el('h3', {}, 'Muốn sản phẩm của đơn vị được nhiều người biết hơn?'), el('p', { class: 'muted' }, 'Đăng ký Booking quảng cáo: chọn vị trí, thời gian hiển thị. Nội dung được kiểm duyệt và gắn nhãn Tài trợ.')),
@@ -1258,7 +1251,7 @@ let nenKieu = 'sang';
 function filterPanel() {
   const chips = chipDangLoc();
   return el('div', { class: 'filters-grid' },
-    el('label', { class: 'field' }, 'Tìm kiếm', el('input', { class: 'input', type: 'search', value: loc.q, placeholder: 'Tên, chủ cơ sở, sản phẩm, SĐT, CUhoi', oninput: debounce((e) => { loc.q = e.target.value; rerender(true); }, 250) })),
+    el('label', { class: 'field' }, 'Tìm kiếm', el('input', { class: 'input', type: 'search', value: loc.q, placeholder: 'Tên, chủ cơ sở, sản phẩm, SĐT', oninput: debounce((e) => { loc.q = e.target.value; rerender(true); }, 250) })),
     el('div', { class: 'toolbar' }, nutLoc(), hasFilter() ? el('button', { class: 'btn btn-plain btn-sm', type: 'button', onclick: () => { clearFilter(); rerender(); } }, 'Bỏ lọc') : null),
     chips.length ? el('div', { class: 'chips' }, chips) : null);
 }
@@ -1400,8 +1393,7 @@ function renderDrawer() {
       el('div', { class: 'group' }, el('h4', {}, 'Phân cấp quản lý'), el('dl', {},
         row('Thành phố', 'TP. Cần Thơ'),
         row('Xã, phường', d.xa_phuong),
-        row('Đơn vị cơ sở (CUhoi)', S.tenDonVi(d.don_vi) || 'Chưa chọn'),
-        pub ? null : row('Câu hỏi, ghi chú gửi CUhoi', d.cau_hoi_cuhoi || '—'))),
+        pub ? null : row('Câu hỏi, ghi chú gửi cán bộ', d.cau_hoi_cuhoi || '—'))),
       el('div', { class: 'group' }, el('h4', {}, '2. Địa chỉ cơ sở'), el('dl', {},
         row('Xã, phường', d.xa_phuong),
         row('Địa chỉ', pub ? an('Chỉ hiện xã, phường') : d.dia_chi),
@@ -1451,7 +1443,7 @@ function renderDrawer() {
     el('div', { class: 'drawer-tabs' }, el('div', { class: 'seg', role: 'tablist' }, tabs.map(([k, t]) => el('button', { type: 'button', role: 'tab', 'aria-pressed': String(drawerTab === k), 'aria-selected': String(drawerTab === k), onclick: () => { drawerTab = k; renderDrawer(); } }, t)))),
     el('div', { class: 'drawer-body' }, body)].filter(Boolean));
 }
-const TRUONG = [['ten_mo_hinh', 'Tên mô hình'], ['giai_doan', 'Giai đoạn'], ['linh_vuc', 'Lĩnh vực'], ['loai_hinh', 'Loại hình'], ['san_pham', 'Sản phẩm'], ['von_dau_tu', 'Vốn đầu tư'], ['vay_nhcsxh', 'Vay NHCSXH'], ['so_tien_vay', 'Số tiền vay'], ['xa_phuong', 'Xã, phường'], ['don_vi', 'Đơn vị CUhoi'], ['sdt_cong_khai', 'SĐT công khai'], ['hien_sdt_lien_he', 'Hiện SĐT khi bấm Liên hệ mua'], ['slogan', 'Khẩu hiệu'], ['cau_chuyen', 'Câu chuyện sản phẩm'], ['chuc_vu', 'Chức vụ'], ['kho_khan', 'Khó khăn'], ['thuan_loi', 'Thuận lợi'], ['kien_nghi', 'Kiến nghị'], ['cau_hoi_cuhoi', 'Câu hỏi gửi CUhoi']];
+const TRUONG = [['ten_mo_hinh', 'Tên mô hình'], ['giai_doan', 'Giai đoạn'], ['linh_vuc', 'Lĩnh vực'], ['loai_hinh', 'Loại hình'], ['san_pham', 'Sản phẩm'], ['von_dau_tu', 'Vốn đầu tư'], ['vay_nhcsxh', 'Vay NHCSXH'], ['so_tien_vay', 'Số tiền vay'], ['xa_phuong', 'Xã, phường'], ['sdt_cong_khai', 'SĐT công khai'], ['hien_sdt_lien_he', 'Hiện SĐT khi bấm Liên hệ mua'], ['slogan', 'Khẩu hiệu'], ['cau_chuyen', 'Câu chuyện sản phẩm'], ['chuc_vu', 'Chức vụ'], ['kho_khan', 'Khó khăn'], ['thuan_loi', 'Thuận lợi'], ['kien_nghi', 'Kiến nghị'], ['cau_hoi_cuhoi', 'Câu hỏi gửi cán bộ']];
 function diffList(a, b, pub) {
   const out = [];
   for (const [k, t] of TRUONG) {
@@ -1459,7 +1451,7 @@ function diffList(a, b, pub) {
     const va = JSON.stringify(a[k] ?? ''), vb = JSON.stringify(b[k] ?? '');
     if (va === vb) continue;
     if (k === 'cau_chuyen') { out.push(el('li', {}, el('span', { style: 'color:var(--text-secondary)' }, t + ':'), el('ins', {}, 'đã cập nhật'))); continue; }
-    const fmt = (x) => (k === 'von_dau_tu' || k === 'so_tien_vay' ? tien(x) : k === 'vay_nhcsxh' ? S.VAY[x] : k === 'don_vi' ? S.tenDonVi(x) || '—' : typeof x === 'boolean' ? (x ? 'Bật' : 'Tắt') : Array.isArray(x) ? x.join(', ') || '—' : x || '—');
+    const fmt = (x) => (k === 'von_dau_tu' || k === 'so_tien_vay' ? tien(x) : k === 'vay_nhcsxh' ? S.VAY[x] : typeof x === 'boolean' ? (x ? 'Bật' : 'Tắt') : Array.isArray(x) ? x.join(', ') || '—' : x || '—');
     let pct = null;
     if (k === 'von_dau_tu' && a[k]) { const p = Math.round(((b[k] - a[k]) / a[k]) * 100); pct = el('span', { class: p >= 0 ? 'up' : 'down' }, `${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}%`); }
     out.push(el('li', {}, el('span', { style: 'color:var(--text-secondary)' }, t + ':'), el('del', {}, fmt(a[k])), '→', el('ins', {}, fmt(b[k])), pct));
@@ -1491,19 +1483,20 @@ function bars(data, opts = {}) {
   }));
 }
 function pick(key, val) { const co = loc[key].includes(val); loc[key] = co ? loc[key].filter((x) => x !== val) : [...loc[key], val]; rerender(); toast(co ? 'Đã bỏ lọc' : `Đang lọc: ${nhanLoc(key, val)}`); }
-let tkMode = rank() >= 3 ? 'chi-tiet' : 'don-gian';
+let tkMode = 'chi-tiet';
 const moXa = new Set();
 function dauTrangTK() {
   const chips = chipDangLoc();
   return el('section', { class: 'page-head' }, el('div', { class: 'wrap' },
     el('h1', {}, 'Thống kê'),
-    el('p', {}, rank() >= 2 ? `Số liệu trong địa bàn bạn phụ trách: ${phamVi()}.` : 'Bấm vào một dòng trong biểu đồ để lọc chéo cả trang và bản đồ.'),
+    el('p', {}, isManager() ? `Số liệu trong địa bàn bạn phụ trách: ${phamVi()}.` : 'Thống kê đơn giản cho mọi người: chỉ tính mô hình đã xác minh và đồng ý công khai.'),
     rank() >= 3 ? el('div', { class: 'seg', role: 'group', 'aria-label': 'Mức thống kê', style: 'margin-top:14px' },
       [['don-gian', 'Đơn giản'], ['chi-tiet', 'Chi tiết']].map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(tkMode === k), onclick: () => { tkMode = k; rerender(); } }, t))) : null,
     el('div', { class: 'chips', style: 'margin-top:12px' }, el('span', { class: 'demo-pill' }, 'Dữ liệu minh họa'), nutLoc(), chips)));
 }
-// Thống kê đơn giản: dành cho CUhoi (và CBQL khi chọn Đơn giản)
-function thongKeDonGian(rs) {
+// Thống kê đơn giản: dành cho người xem Công khai (và CBQL khi chọn Đơn giản).
+// pub = true: chỉ số liệu công khai, không có SĐT riêng, sức khỏe hay trạng thái duyệt.
+function thongKeDonGian(rs, pub) {
   const daDuyet = rs.filter((r) => r.xac_minh === 'da_xac_minh').length;
   const xem = rs.reduce((t, r) => t + (r.luot_xem || 0), 0), lh = rs.reduce((t, r) => t + (r.luot_lien_he || 0), 0);
   const gd = S.GIAI_DOAN.map((g) => [g, rs.filter((r) => S.latest(r).giai_doan === g).length]).filter((x) => x[1]);
@@ -1515,7 +1508,7 @@ function thongKeDonGian(rs) {
     if (h.level === 'critical') ly.push('sức khỏe ở mức cảnh báo');
     else if (h.level === 'watch') ly.push('cần lưu ý');
     if (h.stale) ly.push(`${soNgay(S.lastTime(r))} ngày chưa cập nhật`);
-    if ((d.cau_hoi_cuhoi || '').trim()) ly.push('có câu hỏi gửi CUhoi');
+    if ((d.cau_hoi_cuhoi || '').trim()) ly.push('có câu hỏi gửi cán bộ');
     if (r.xac_minh !== 'da_xac_minh') ly.push(S.XAC_MINH[r.xac_minh].toLowerCase());
     return { r, h, ly, diem: (h.level === 'critical' ? 3 : h.level === 'watch' ? 1 : 0) + (h.stale ? 2 : 0) + ((d.cau_hoi_cuhoi || '').trim() ? 2 : 0) };
   }).filter((x) => x.diem > 0).sort((a, b) => b.diem - a.diem || a.h.score - b.h.score).slice(0, 5);
@@ -1523,19 +1516,21 @@ function thongKeDonGian(rs) {
   const goi = (d) => { const so = chuanSdt(d.sdt); return [el('a', { class: 'btn btn-ghost btn-sm', href: 'tel:' + so }, 'Gọi'), el('a', { class: 'btn btn-plain btn-sm', href: 'https://zalo.me/' + so, target: '_blank', rel: 'noopener' }, 'Zalo')]; };
   return el('section', { class: 'band', style: 'padding-top:24px' }, el('div', { class: 'wrap grid' },
     el('section', { class: 'kpis kpis-4', 'aria-label': 'Chỉ số chính' },
-      el('div', { class: 'kpi' }, el('small', {}, 'Tổng mô hình'), el('strong', {}, nf.format(rs.length)), el('span', {}, 'trong địa bàn')),
-      el('div', { class: 'kpi' }, el('small', {}, 'Đã duyệt / Chờ duyệt'), el('strong', {}, `${daDuyet} / ${rs.length - daDuyet}`), el('span', {}, 'hồ sơ')),
+      el('div', { class: 'kpi' }, el('small', {}, 'Tổng mô hình'), el('strong', {}, nf.format(rs.length)), el('span', {}, pub ? 'đã xác minh, công khai' : 'trong địa bàn')),
+      pub ? el('div', { class: 'kpi' }, el('small', {}, 'Xã, phường có mô hình'), el('strong', {}, `${new Set(rs.map((r) => S.latest(r).xa_phuong)).size}/103`), el('span', {}, 'trên toàn thành phố'))
+        : el('div', { class: 'kpi' }, el('small', {}, 'Đã duyệt / Chờ duyệt'), el('strong', {}, `${daDuyet} / ${rs.length - daDuyet}`), el('span', {}, 'hồ sơ')),
       el('div', { class: 'kpi' }, el('small', {}, 'Lượt xem gian hàng'), el('strong', {}, nf.format(xem)), el('span', {}, 'cộng dồn')),
       el('div', { class: 'kpi' }, el('small', {}, 'Lượt bấm liên hệ'), el('strong', {}, nf.format(lh)), el('span', {}, xem ? `${Math.round((lh / xem) * 1000) / 10}% số lượt xem`.replace('.', ',') : '—'))),
-    el('article', { class: 'card' }, el('h3', {}, `Cần ghé hỏi thăm (${hoiTham.length})`), el('p', { class: 'muted' }, 'Tối đa 5 cơ sở cần liên hệ trước, xếp theo mức cấp bách.'),
+    pub ? null : el('article', { class: 'card' }, el('h3', {}, `Cần ghé hỏi thăm (${hoiTham.length})`), el('p', { class: 'muted' }, 'Tối đa 5 cơ sở cần liên hệ trước, xếp theo mức cấp bách.'),
       hoiTham.length ? el('div', { style: 'margin-top:8px' }, hoiTham.map(({ r, h, ly }) => {
         const d = S.latest(r);
         return el('div', { class: 'warn-item' },
-          el('div', {}, el('div', { class: 'chips' }, hsBadge(h), el('strong', {}, d.ten_mo_hinh)), el('p', {}, `${S.tenDonVi(d.don_vi)} · ${ly.join(', ')}`),
+          el('div', {}, el('div', { class: 'chips' }, hsBadge(h), el('strong', {}, d.ten_mo_hinh)), el('p', {}, `${d.xa_phuong} · ${ly.join(', ')}`),
             (d.cau_hoi_cuhoi || '').trim() ? el('p', { class: 'q-note' }, `Câu hỏi: "${d.cau_hoi_cuhoi}"`) : null),
           el('div', { class: 'acts' }, goi(d), can('support', r) ? el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => { openDrawer(r.id); drawerTab = 'dong-hanh'; renderDrawer(); } }, 'Ghi hỗ trợ') : null));
       })) : el('p', { class: 'notice notice-blue', style: 'margin-top:12px' }, 'Chưa có cơ sở nào cần hỏi thăm gấp.')),
     el('div', { class: 'charts-grid' },
+      pub ? el('article', { class: 'card' }, el('h3', {}, 'Theo lĩnh vực'), el('p', { class: 'muted' }, 'Bấm một dòng để lọc bản đồ và danh sách.'), bars(count(rs.map(S.latest), (d) => d.linh_vuc).map(([k, n]) => [k, n, mauLV(k)]), { onPick: (k) => pick('linh_vuc', k) })) : null,
       el('article', { class: 'card' }, el('h3', {}, 'Trạng thái hoạt động'), el('p', { class: 'muted' }, 'Số mô hình theo giai đoạn.'),
         el('div', { class: 'donut-row' },
           el('div', { class: 'donut', style: `background:conic-gradient(${grad || '#eee 0 360deg'})` }, el('div', { class: 'donut-c' }, el('div', {}, el('strong', {}, String(rs.length)), el('small', {}, 'mô hình')))),
@@ -1544,17 +1539,18 @@ function thongKeDonGian(rs) {
         el('h4', { class: 'mini-h' }, 'Lượt xem'), listTop('luot_xem', 'lượt'), el('h4', { class: 'mini-h' }, 'Lượt bấm liên hệ'), listTop('luot_lien_he', 'lượt'))),
     el('article', { class: 'card' }, el('h3', {}, `Danh sách gọn (${rs.length})`),
       el('div', { class: 'table-wrap' }, el('table', { class: 'tbl-cards' },
-        el('thead', { class: 'hide-m' }, el('tr', {}, el('th', {}, 'Mô hình'), el('th', {}, 'Trạng thái'), el('th', {}, 'Duyệt'), el('th', { class: 'n' }, 'Xem / Liên hệ'), el('th', {}, 'Cập nhật'))),
+        el('thead', { class: 'hide-m' }, el('tr', {}, el('th', {}, 'Mô hình'), el('th', {}, pub ? 'Lĩnh vực' : 'Trạng thái'), el('th', {}, pub ? 'Trạng thái' : 'Duyệt'), el('th', { class: 'n' }, 'Xem / Liên hệ'), el('th', {}, 'Cập nhật'))),
         el('tbody', {}, rs.slice().sort((a, b) => S.lastTime(b).localeCompare(S.lastTime(a))).map((r) => {
           const d = S.latest(r);
           return el('tr', {},
-            el('td', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); openDrawer(r.id); } }, d.ten_mo_hinh), el('br'), el('small', { style: 'color:var(--text-secondary)' }, S.tenDonVi(d.don_vi))),
-            el('td', { 'data-l': 'Trạng thái' }, d.giai_doan), el('td', { 'data-l': 'Duyệt' }, S.XAC_MINH[r.xac_minh]),
+            el('td', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); openDrawer(r.id); } }, d.ten_mo_hinh), el('br'), el('small', { style: 'color:var(--text-secondary)' }, d.xa_phuong)),
+            pub ? el('td', { 'data-l': 'Lĩnh vực' }, d.linh_vuc) : el('td', { 'data-l': 'Trạng thái' }, d.giai_doan),
+            pub ? el('td', { 'data-l': 'Trạng thái' }, d.giai_doan) : el('td', { 'data-l': 'Duyệt' }, S.XAC_MINH[r.xac_minh]),
             el('td', { class: 'n', 'data-l': 'Xem / Liên hệ' }, `${nf.format(r.luot_xem || 0)} / ${nf.format(r.luot_lien_he || 0)}`),
             el('td', { 'data-l': 'Cập nhật' }, ngay(S.lastTime(r))));
         })))))));
 }
-// Bảng phân cấp: Xã/Phường, bấm để mở các đơn vị CUhoi bên trong
+// Bảng phân cấp: Thành phố → Xã/Phường, bấm để mở các mô hình bên trong
 function bangPhanCap(rs) {
   const nhom = count(rs.map(S.latest), (d) => d.xa_phuong);
   const tk = (ds) => ({ n: ds.length, ok: ds.filter((r) => r.xac_minh === 'da_xac_minh').length, cb: ds.filter((r) => health(r).level === 'critical').length, xem: ds.reduce((t, r) => t + (r.luot_xem || 0), 0), lh: ds.reduce((t, r) => t + (r.luot_lien_he || 0), 0) });
@@ -1563,9 +1559,9 @@ function bangPhanCap(rs) {
   nhom.forEach(([xa]) => {
     const ds = rs.filter((r) => S.latest(r).xa_phuong === xa), mo = moXa.has(xa);
     rows.push(el('tr', { class: 'pc-xa' }, el('td', {}, el('button', { type: 'button', class: 'pc-btn', 'aria-expanded': String(mo), onclick: () => { if (mo) moXa.delete(xa); else moXa.add(xa); rerender(); } }, `${mo ? '▾' : '▸'} ${xa}`)), ...o(tk(ds))));
-    if (mo) S.donVi(xa).forEach((u) => { const du = ds.filter((r) => S.latest(r).don_vi === u.id); if (du.length) rows.push(el('tr', { class: 'pc-dv' }, el('td', {}, u.ten), ...o(tk(du)))); });
+    if (mo) ds.forEach((r) => rows.push(el('tr', { class: 'pc-dv' }, el('td', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); openDrawer(r.id); } }, S.latest(r).ten_mo_hinh)), ...o(tk([r])))));
   });
-  return el('article', { class: 'card' }, el('h3', {}, 'Theo phân cấp: Xã/Phường → CUhoi'), el('p', { class: 'muted' }, 'Bấm tên xã, phường để xem từng đơn vị cơ sở.'),
+  return el('article', { class: 'card' }, el('h3', {}, 'Theo phân cấp: Thành phố → Xã/Phường → Mô hình'), el('p', { class: 'muted' }, 'Bấm tên xã, phường để xem từng mô hình bên trong.'),
     el('div', { class: 'table-wrap' }, el('table', { class: 'tbl-cards' },
       el('thead', { class: 'hide-m' }, el('tr', {}, el('th', {}, 'Địa bàn'), el('th', { class: 'n' }, 'Mô hình'), el('th', { class: 'n' }, 'Đã duyệt'), el('th', { class: 'n' }, 'Cảnh báo'), el('th', { class: 'n' }, 'Xem / Liên hệ'))),
       el('tbody', {}, rows))));
@@ -1586,7 +1582,8 @@ function moMoiNgung() {
 }
 function viewThongKe() {
   const rs = trongPhamVi(filtered()), ds = rs.map(S.latest), pub = !isManager();
-  if (rank() === 2 || (rank() >= 3 && tkMode === 'don-gian')) return el('div', { class: 'view' }, dauTrangTK(), thongKeDonGian(rs));
+  if (!isManager()) return el('div', { class: 'view' }, dauTrangTK(), thongKeDonGian(rs.filter(laCongKhai), true));
+  if (tkMode === 'don-gian') return el('div', { class: 'view' }, dauTrangTK(), thongKeDonGian(rs, false));
   const tongVon = ds.reduce((s, d) => s + (+d.von_dau_tu || 0), 0);
   const daVay = ds.filter((d) => d.vay_nhcsxh === 'da_vay'), duKien = ds.filter((d) => d.vay_nhcsxh === 'du_kien');
   const hs = rs.map(health);
@@ -1706,7 +1703,7 @@ function viewDieuHanh() {
       el('div', { style: 'margin-top:8px' }, warn.map(({ r, h }) => {
         const d = S.latest(r);
         return el('div', { class: 'warn-item' },
-          el('div', {}, el('div', { class: 'chips' }, hsBadge(h), el('strong', {}, d.ten_mo_hinh)), el('p', {}, `${d.xa_phuong} · ${S.tenDonVi(d.don_vi)} · ${h.reasons.filter((x) => /−|Tạm/.test(x)).join(' + ') || 'Điểm dưới ngưỡng ổn định'}`)),
+          el('div', {}, el('div', { class: 'chips' }, hsBadge(h), el('strong', {}, d.ten_mo_hinh)), el('p', {}, `${d.xa_phuong} · ${h.reasons.filter((x) => /−|Tạm/.test(x)).join(' + ') || 'Điểm dưới ngưỡng ổn định'}`)),
           el('div', { class: 'acts' },
             el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => { openDrawer(r.id); drawerTab = 'dong-hanh'; renderDrawer(); } }, 'Ghi nhận hỗ trợ'),
             el('a', { class: 'btn btn-ghost btn-sm', href: 'tel:' + chuanSdt(d.sdt) }, 'Gọi'),
@@ -1719,7 +1716,7 @@ function viewDieuHanh() {
         const d = S.latest(r);
         return el('div', { class: 'warn-item' },
           el('div', {}, el('div', { class: 'chips' }, el('span', { class: 'chip chip-amber' }, S.XAC_MINH[r.xac_minh]), el('strong', {}, d.ten_mo_hinh)),
-            el('p', {}, `${d.ho_ten} · ${d.xa_phuong} · ${S.tenDonVi(d.don_vi)} · gửi ${ngay(S.lastTime(r))} · ${d.dong_y_cong_khai ? 'đồng ý công khai' : 'không đồng ý công khai'}`),
+            el('p', {}, `${d.ho_ten} · ${d.xa_phuong} · gửi ${ngay(S.lastTime(r))} · ${d.dong_y_cong_khai ? 'đồng ý công khai' : 'không đồng ý công khai'}`),
             r.ghi_chu_duyet ? el('p', {}, 'Đã yêu cầu: ' + r.ghi_chu_duyet) : null),
           el('div', { class: 'acts' },
             el('button', { class: 'btn btn-green btn-sm', type: 'button', onclick: () => { if (thu('approve', r, () => S.setVerify(r.id, 'da_xac_minh'))) toast('Đã xác minh và cấp tích xanh'); } }, 'Xác minh'),
@@ -1836,8 +1833,6 @@ const VALID = {
     if (!form.ngay_sinh) return 'Chọn ngày tháng năm sinh.';
     if (!form.xa_phuong) return 'Chọn xã, phường.';
     if (role === 'cbql_ward' && !((auth && auth.xa) || []).includes(form.xa_phuong)) return `Tài khoản của bạn chỉ khai báo trong ${phamVi()}.`;
-    if (!form.don_vi) return 'Chọn đơn vị cơ sở (CUhoi) quản lý mô hình.';
-    if (role === 'cuhoi' && !((auth && auth.dv) || []).includes(form.don_vi)) return `Tài khoản của bạn chỉ khai báo cho ${phamVi()}.`;
     if (form.dia_chi.trim().length < 3) return 'Nhập địa chỉ cơ sở.';
     if (form.vi_do == null) return 'Bấm "Lấy vị trí hiện tại" hoặc chạm vào bản đồ để ghim vị trí cơ sở.';
     return '';
@@ -1870,16 +1865,6 @@ function sel(label, key, opts, req = true, onch) {
 function tags(label, key, opts, req) {
   return el('fieldset', { class: 'field full', style: 'border:0;padding:0;margin:0' }, el('legend', { style: 'margin-bottom:6px' }, label, req ? el('span', { class: 'req' }, ' *') : null),
     el('div', { class: 'tag-pick' }, opts.map((o) => el('label', {}, el('input', { type: 'checkbox', checked: form[key].includes(o), onchange: (e) => { form[key] = e.target.checked ? [...form[key], o] : form[key].filter((x) => x !== o); saveDraft(); } }), el('span', {}, o)))));
-}
-// Chọn đơn vị cơ sở (CUhoi) theo xã, phường đã chọn
-function donViField() {
-  let ds = S.donVi(form.xa_phuong);
-  if (role === 'cuhoi') ds = ds.filter((u) => ((auth && auth.dv) || []).includes(u.id));
-  if (form.xa_phuong && !form.don_vi && ds.length === 1) { form.don_vi = ds[0].id; saveDraft(); }
-  return el('label', { class: 'field' }, el('span', {}, 'Đơn vị cơ sở (CUhoi)', el('span', { class: 'req' }, ' *')),
-    el('select', { class: 'input', disabled: !form.xa_phuong || null, onchange: (e) => { form.don_vi = e.target.value; saveDraft(); } },
-      el('option', { value: '' }, form.xa_phuong ? 'Chọn đơn vị…' : 'Chọn xã, phường trước'),
-      ds.map((u) => el('option', { value: u.id, selected: form.don_vi === u.id }, u.ten))));
 }
 // SĐT công khai cho khách liên hệ mua, tách khỏi SĐT riêng
 function sdtCongKhaiField() {
@@ -1925,9 +1910,8 @@ function viewKhaiBao() {
       el('label', { class: 'field' }, 'Chức vụ trong cơ sở (nếu có)', el('input', { class: 'input', list: 'goi-y-cv', value: form.chuc_vu, oninput: (e) => { form.chuc_vu = e.target.value; saveDraft(); } }),
         el('datalist', { id: 'goi-y-cv' }, ['Chủ cơ sở', 'Chủ hộ kinh doanh', 'Đồng sáng lập', 'Giám đốc', 'Giám đốc hợp tác xã', 'Tổ trưởng tổ hợp tác', 'Quản lý vận hành'].map((x) => el('option', { value: x })))),
       el('label', { class: 'field' }, el('span', {}, 'Xã, phường tại TP. Cần Thơ', el('span', { class: 'req' }, ' *')),
-        el('input', { class: 'input', list: 'ds-xa', value: form.xa_phuong, placeholder: 'Gõ để tìm trong 103 xã, phường', onchange: (e) => { const v = wardList.find((w) => w.ten.toLowerCase() === e.target.value.trim().toLowerCase()); form.xa_phuong = v ? v.ten : ''; if (!v) toast('Chọn đúng tên trong danh sách 103 xã, phường'); if (!S.donVi(form.xa_phuong).some((u) => u.id === form.don_vi)) form.don_vi = role === 'cuhoi' && S.donVi(form.xa_phuong).some((u) => ((auth && auth.dv) || []).includes(u.id)) ? auth.dv[0] : ''; saveDraft(); rerender(true); } }),
+        el('input', { class: 'input', list: 'ds-xa', value: form.xa_phuong, placeholder: 'Gõ để tìm trong 103 xã, phường', onchange: (e) => { const v = wardList.find((w) => w.ten.toLowerCase() === e.target.value.trim().toLowerCase()); form.xa_phuong = v ? v.ten : ''; if (!v) toast('Chọn đúng tên trong danh sách 103 xã, phường'); saveDraft(); rerender(true); } }),
         el('datalist', { id: 'ds-xa' }, wardList.map((w) => el('option', { value: w.ten }, w.truoc_day ? `Trước đây: ${w.truoc_day}` : '')))),
-      donViField(),
       inp('Địa chỉ cơ sở (ấp, khu vực, số nhà)', 'dia_chi', {}, true),
       sdtCongKhaiField(),
       el('div', { class: 'field full' }, el('span', {}, 'Vị trí cơ sở trên bản đồ', el('span', { class: 'req' }, ' *')),
@@ -1959,7 +1943,7 @@ function viewKhaiBao() {
       inp('Khó khăn khác', 'kho_khan_khac', { full: true }),
       tags('Kiến nghị, đề xuất', 'kien_nghi', S.KIEN_NGHI, false),
       el('label', { class: 'field full' }, 'Kiến nghị cụ thể', el('textarea', { class: 'input', oninput: (e) => { form.kien_nghi_khac = e.target.value; saveDraft(); } }, form.kien_nghi_khac)),
-      el('label', { class: 'field full' }, el('span', {}, 'Câu hỏi / Ghi chú trao đổi thêm với CUhoi ', el('span', { class: 'opt' }, '(tùy chọn, chỉ cán bộ phụ trách thấy)')),
+      el('label', { class: 'field full' }, el('span', {}, 'Câu hỏi / Ghi chú trao đổi thêm với cán bộ Đoàn ', el('span', { class: 'opt' }, '(tùy chọn, chỉ cán bộ phụ trách thấy)')),
         el('textarea', { class: 'input', rows: 2, maxlength: 500, placeholder: 'Ví dụ: nhờ hướng dẫn thủ tục vay vốn, hỏi lịch tập huấn…', oninput: (e) => { form.cau_hoi_cuhoi = e.target.value; saveDraft(); } }, form.cau_hoi_cuhoi)),
       editingId ? inp('Ghi chú lần cập nhật này', 'ghi_chu', { full: true, placeholder: 'Ví dụ: mở thêm điểm bán, đã nhận khoản vay…' }) : null,
       el('label', { class: 'consent full' }, el('input', { type: 'checkbox', checked: form.dong_y_cong_khai, onchange: (e) => { form.dong_y_cong_khai = e.target.checked; saveDraft(); } }),
