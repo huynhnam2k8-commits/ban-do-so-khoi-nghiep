@@ -904,7 +904,7 @@ const ANH_CT = [
 const anhCT = (id) => ANH_CT.find((a) => a.id === id);
 const imgCT = (a, cls = '', eager = false) => el('img', { class: 'ct-img ' + cls, src: a.src, alt: a.ten, loading: eager ? null : 'lazy', decoding: 'async', referrerpolicy: 'no-referrer',
   onerror: (e) => { const t = e.target; if (a.dp && t.dataset.dp !== '1') { t.dataset.dp = '1'; t.src = a.dp; } else t.hidden = true; } });
-const ghiNguonCT = (ds = ANH_CT) => el('p', { class: 'ct-credit' }, 'Ảnh: ', ds.map((a, i) => [i ? '; ' : '', el('a', { href: a.trang, target: '_blank', rel: 'noopener' }, a.ngan), ` (${a.tg}, ${a.nguon}, ${a.gp})`]), '.');
+const ghiNguonCT = (ds = ANH_CT) => el('p', { class: 'ct-credit' }, 'Ảnh: ', ds.map((a, i) => [i ? '; ' : '', el('a', { href: a.trang, target: '_blank', rel: 'noopener' }, a.ngan), ` (${a.tg}, ${a.nguon}, ${a.gp})`]).flat(), '.');
 function dayTayDo() {
   const [cau, cho, nk] = ANH_CT;
   const o = (a, cls) => el('figure', { class: 'td-photo ' + cls }, imgCT(a), el('figcaption', {}, a.ten));
