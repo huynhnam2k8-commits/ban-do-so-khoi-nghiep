@@ -15,9 +15,37 @@ export const THUAN_LOI = ['Thị trường ổn định', 'Gia đình hỗ trợ
 export const KIEN_NGHI = ['Hỗ trợ vốn vay ưu đãi', 'Kết nối tiêu thụ', 'Quảng bá, chuyển đổi số', 'Đào tạo, tập huấn', 'Hỗ trợ mặt bằng', 'Hỗ trợ thủ tục, pháp lý'];
 export const LOAI_HO_TRO = ['Tư vấn vốn', 'Tập huấn', 'Xúc tiến đầu ra', 'Hỗ trợ pháp lý/OCOP', 'Thăm thực địa', 'Kết nối chuyên gia', 'Khác'];
 export const XAC_MINH = { da_xac_minh: 'Đã xác minh', cho_duyet: 'Chờ duyệt', can_bo_sung: 'Cần bổ sung' };
+// Lý do bỏ tiệm (chuyển hồ sơ vào kho lưu trữ, không xóa)
+export const LY_DO_BO = ['Trả mặt bằng / Hết hợp đồng', 'Thiếu vốn duy trì', 'Doanh thu không hiệu quả', 'Chuyển đổi ngành nghề', 'Chủ cơ sở đổi nơi cư trú', 'Khác'];
+// Vị trí và gói Booking quảng cáo
+export const VI_TRI_QC = { hero_spotlight: 'Dải Tiêu điểm trang chủ', featured_card: 'Thẻ nổi bật trong danh sách', map_top_card: 'Thẻ đầu trang Bản đồ số' };
+export const GOI_QC = [7, 14, 30];
+export const TRANG_THAI_QC = { cho_duyet: 'Chờ duyệt', da_duyet: 'Đã duyệt', tu_choi: 'Không duyệt' };
 
+/* ---------- Phân cấp: TP → Xã/Phường → Đơn vị cơ sở (CUhoi) → mô hình ----------
+   Mỗi xã, phường có 2 đơn vị cơ sở minh họa. Khi Thành Đoàn có danh sách thật,
+   thay hàm này bằng bảng don_vi trong cơ sở dữ liệu (xem sql/03_vong5.sql). */
+const boDau = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+export const slug = (t) => boDau(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const tenNgan = (xa) => String(xa || '').replace(/^(Phường|Xã)\s+/, '');
+const tenDV = new Map();
+export function donVi(xa) {
+  if (!xa) return [];
+  return [1, 2].map((n) => { const u = { id: `${slug(xa)}-${n}`, ten: `CUhoi ${tenNgan(xa)} ${n}`, xa }; tenDV.set(u.id, u.ten); return u; });
+}
+export function tenDonVi(id) {
+  if (!id) return '';
+  if (!tenDV.has(id) && state) state.records.forEach((r) => donVi(latest(r).xa_phuong));
+  return tenDV.get(id) || id;
+}
 let state = null;
 const subs = new Set();
+// Kiểm tra quyền ngay trong từng hàm ghi. Trang gắn hàm kiểm tra theo tài khoản đang đăng nhập.
+let guard = () => true;
+export const setGuard = (fn) => { guard = fn; };
+function kiem(act, rec) {
+  if (!guard(act, rec)) throw Object.assign(new Error('Tài khoản này không có quyền làm việc này.'), { code: 'quyen' });
+}
 export const onChange = (fn) => subs.add(fn);
 const emit = () => subs.forEach((fn) => fn());
 
@@ -86,17 +114,77 @@ const HO_TRO_MAU = [
   'Kết nối với hợp tác xã cung cấp nguyên liệu.',
 ];
 
+const CAU_HOI_MAU = [
+  'Nhờ anh chị hướng dẫn thủ tục vay vốn Quỹ hỗ trợ thanh niên khởi nghiệp.',
+  'Có lớp tập huấn bán hàng online nào sắp tới không ạ?',
+  'Em muốn tham gia hội chợ nông sản thành phố, đăng ký ở đâu?',
+];
+const SLOGAN = ['Sạch từ gốc, ngon tận tay', 'Vị miền Tây trong từng sản phẩm', 'Làm thật, bán thật, giữ chữ tín', 'Tuổi trẻ Tây Đô sáng tạo mỗi ngày'];
+function cauChuyenMau(d, i) {
+  return {
+    nguon_goc: `Nguyên liệu lấy tại ${d.xa_phuong} và các vùng lân cận, chọn lọc theo mùa.`,
+    nguoi_lam: `${d.ho_ten} cùng ${2 + (i % 4)} lao động trẻ trong vùng trực tiếp làm ra sản phẩm.`,
+    dac_trung: `${d.san_pham}: làm theo quy trình riêng của cơ sở, đậm chất Cần Thơ.`,
+  };
+}
+// Thêm các trường mới của vòng 5 cho dữ liệu cũ, không làm mất hồ sơ nào
+function nangCap(st) {
+  if (!st || !Array.isArray(st.records)) return st;
+  const r = rng(55);
+  const demXa = new Map();
+  st.records.forEach((rec, i) => {
+    const mau = !!rec.minh_hoa;
+    const cuoi = rec.lich_su[rec.lich_su.length - 1].du_lieu;
+    const thu = demXa.get(cuoi.xa_phuong) || 0; demXa.set(cuoi.xa_phuong, thu + 1);
+    const them = {
+      don_vi: cuoi.xa_phuong ? donVi(cuoi.xa_phuong)[mau ? thu % 2 : 0].id : '',
+      sdt_cong_khai: mau && cuoi.dong_y_cong_khai ? cuoi.sdt : '',
+      zalo: mau ? i % 3 !== 1 : false,
+      hien_sdt_lien_he: mau ? cuoi.dong_y_cong_khai && i % 5 !== 2 : false,
+      cau_hoi_cuhoi: mau && i % 4 === 0 ? CAU_HOI_MAU[i % CAU_HOI_MAU.length] : '',
+      slogan: mau && i % 3 !== 2 ? SLOGAN[i % SLOGAN.length] : '',
+      cau_chuyen: mau && i % 3 !== 2 ? cauChuyenMau(cuoi, i) : { nguon_goc: '', nguoi_lam: '', dac_trung: '' },
+    };
+    rec.lich_su.forEach((sn) => { for (const [k, v] of Object.entries(them)) if (sn.du_lieu[k] === undefined) sn.du_lieu[k] = typeof v === 'object' ? { ...v } : v; });
+    if (typeof rec.luot_xem !== 'number') rec.luot_xem = mau ? 20 + Math.floor(r() * 380) : 0;
+    if (typeof rec.luot_lien_he !== 'number') rec.luot_lien_he = mau ? Math.floor(rec.luot_xem * (0.04 + r() * 0.1)) : 0;
+    if (rec.luu_tru === undefined) rec.luu_tru = null;
+    if (rec.noi_bat === undefined) rec.noi_bat = mau && [1, 6, 12].includes(i);
+  });
+  if (!Array.isArray(st.tieu_diem)) {
+    const now = Date.now();
+    st.tieu_diem = [
+      { id: 'td-1', loai: 'thong_bao', tieu_de: 'Mời thanh niên cập nhật hồ sơ khởi nghiệp trước 31/12', mo_ta: 'Cập nhật ảnh, câu chuyện sản phẩm và số điện thoại liên hệ để khách tìm đến gian hàng.', link: '', an: false, luc: iso(now - 2 * day), minh_hoa: true },
+      { id: 'td-2', loai: 'su_kien', tieu_de: 'Phiên chợ sản phẩm khởi nghiệp thanh niên tại bến Ninh Kiều', mo_ta: 'Sự kiện minh họa: gian hàng miễn phí cho mô hình đã xác minh trên bản đồ số.', link: '', an: false, luc: iso(now - 5 * day), minh_hoa: true },
+    ];
+  }
+  if (!Array.isArray(st.booking)) {
+    const now = Date.now();
+    st.booking = [
+      { id: 'qc-1', don_vi: 'Hợp tác xã Rau sạch Phong Điền (minh họa)', sdt: '0900 000 901', vi_tri: 'hero_spotlight', goi: 14, tieu_de: 'Rau sạch giao tận nhà trong ngày', mo_ta: 'Đặt rau sạch từ nông trại thanh niên, giao nội thành Ninh Kiều.', link: '', bat_dau: iso(now - 3 * day).slice(0, 10), anh: '', trang_thai: 'da_duyet', luc: iso(now - 4 * day), xem: 128, bam: 9, minh_hoa: true },
+      { id: 'qc-2', don_vi: 'Cà phê Tây Đô (minh họa)', sdt: '0900 000 902', vi_tri: 'featured_card', goi: 7, tieu_de: 'Cà phê rang mộc vùng Cần Thơ', mo_ta: 'Gói thử 7 ngày.', link: '', bat_dau: iso(now + day).slice(0, 10), anh: '', trang_thai: 'cho_duyet', luc: iso(now - day), xem: 0, bam: 0, minh_hoa: true },
+    ];
+  }
+  if (!st.media || typeof st.media !== 'object') st.media = { gioi_thieu: '', bai_hoc: {} };
+  if (!st.media.bai_hoc) st.media.bai_hoc = {};
+  st.v = 5;
+  return st;
+}
+
 export async function init() {
   const saved = localStorage.getItem(KEY);
   if (saved) {
-    try { state = JSON.parse(saved); if (Array.isArray(state.records)) return; } catch (e) { /* dữ liệu hỏng thì nạp lại mẫu */ }
+    try {
+      state = JSON.parse(saved);
+      if (Array.isArray(state.records)) { if (state.v !== 5) { nangCap(state); save(); } else nangCap(state); return; }
+    } catch (e) { /* dữ liệu hỏng thì nạp lại mẫu */ }
   }
   await reset(false);
 }
 
 export async function reset(notify = true) {
   const raw = await fetch('data/du-lieu-minh-hoa.json').then((r) => r.json());
-  state = { records: taoMau(raw), myId: null };
+  state = nangCap({ records: taoMau(raw), myId: null });
   save();
   if (notify) emit();
 }
@@ -116,9 +204,10 @@ export function setMyId(id) { state.myId = id; save(); emit(); }
 
 export function addSnapshot(id, du_lieu, ghi_chu, nguoi = 'thanh_nien') {
   let rec = id && get(id);
+  kiem(rec ? 'edit' : 'create', rec || null);
   const snap = { luc: new Date().toISOString(), nguoi, ghi_chu, du_lieu };
   if (!rec) {
-    rec = { id: 'tn-' + Date.now().toString(36), minh_hoa: false, tao_luc: snap.luc, xac_minh: 'cho_duyet', ghi_chu_duyet: '', lich_su: [snap], ho_tro: [] };
+    rec = { id: 'tn-' + Date.now().toString(36), minh_hoa: false, tao_luc: snap.luc, xac_minh: 'cho_duyet', ghi_chu_duyet: '', lich_su: [snap], ho_tro: [], luot_xem: 0, luot_lien_he: 0, luu_tru: null, noi_bat: false };
     state.records.push(rec);
     state.myId = rec.id;
   } else {
@@ -131,14 +220,94 @@ export function addSnapshot(id, du_lieu, ghi_chu, nguoi = 'thanh_nien') {
 
 export function addSupport(id, entry) {
   const rec = get(id);
+  kiem('support', rec);
   rec.ho_tro.push({ luc: new Date().toISOString(), ...entry });
   save(); emit();
 }
 
 export function setVerify(id, status, note = '') {
   const rec = get(id);
+  kiem('approve', rec);
   rec.xac_minh = status;
   rec.ghi_chu_duyet = note;
+  save(); emit();
+}
+
+/* ---------- Bỏ tiệm, khôi phục, xóa vĩnh viễn ---------- */
+export function archive(id, ly_do, ghi_chu, nguoi) {
+  const rec = get(id);
+  kiem('archive', rec);
+  rec.luu_tru = { luc: new Date().toISOString(), ly_do, ghi_chu: ghi_chu || '', nguoi: nguoi || '' };
+  rec.noi_bat = false;
+  save(); emit();
+}
+export function restore(id) {
+  const rec = get(id);
+  kiem('restore', rec);
+  rec.luu_tru = null;
+  save(); emit();
+}
+// Chỉ khôi phục ngay sau khi bỏ tiệm (nút Hoàn tác), cùng người vừa bỏ
+export function undoArchive(id) {
+  const rec = get(id);
+  if (rec && rec.luu_tru) { rec.luu_tru = null; save(); emit(); }
+}
+export function hardDelete(id) {
+  const rec = get(id);
+  kiem('delete', rec);
+  (rec.anh || []).forEach((a) => xoaAnh(a.id));
+  state.records = state.records.filter((r) => r.id !== id);
+  if (state.myId === id) state.myId = null;
+  save(); emit();
+}
+export function setHighlight(id, on) {
+  const rec = get(id);
+  kiem('highlight', rec);
+  rec.noi_bat = !!on;
+  save(); emit();
+}
+
+/* ---------- Lượt xem, lượt bấm liên hệ (đã lọc trùng ở trang) ---------- */
+export function bump(id, key) {
+  const rec = get(id);
+  if (!rec) return;
+  rec[key] = (rec[key] || 0) + 1;
+  save(); // không vẽ lại trang chỉ vì tăng bộ đếm
+}
+
+/* ---------- Tiêu điểm nổi bật ---------- */
+export const tieuDiem = () => state.tieu_diem;
+export function saveTieuDiem(item) {
+  kiem('highlight', null);
+  const i = state.tieu_diem.findIndex((x) => x.id === item.id);
+  if (i >= 0) state.tieu_diem[i] = { ...state.tieu_diem[i], ...item };
+  else state.tieu_diem.unshift({ id: 'td-' + Date.now().toString(36), luc: new Date().toISOString(), an: false, ...item });
+  save(); emit();
+}
+
+/* ---------- Booking quảng cáo ---------- */
+export const bookings = () => state.booking;
+export function addBooking(b) {
+  state.booking.unshift({ ...b, id: 'qc-' + Date.now().toString(36), trang_thai: 'cho_duyet', luc: new Date().toISOString(), xem: 0, bam: 0 });
+  save(); emit();
+}
+export function setBooking(id, trang_thai, ghi_chu = '') {
+  kiem('ads', null);
+  const b = state.booking.find((x) => x.id === id);
+  if (!b) return;
+  b.trang_thai = trang_thai; b.ghi_chu = ghi_chu; b.duyet_luc = new Date().toISOString();
+  save(); emit();
+}
+export function bumpAd(id, key) {
+  const b = state.booking.find((x) => x.id === id);
+  if (b) { b[key] = (b[key] || 0) + 1; save(); }
+}
+
+/* ---------- Clip giới thiệu, clip hướng dẫn ---------- */
+export const media = () => state.media;
+export function setMedia(m) {
+  kiem('media', null);
+  state.media = { ...state.media, ...m, bai_hoc: { ...state.media.bai_hoc, ...(m.bai_hoc || {}) } };
   save(); emit();
 }
 
@@ -146,7 +315,7 @@ export function exportJSON() { return JSON.stringify(state, null, 1); }
 export function importJSON(text) {
   const s = JSON.parse(text);
   if (!Array.isArray(s.records)) throw new Error('Tệp không đúng định dạng');
-  state = s; save(); emit();
+  state = nangCap(s); save(); emit();
 }
 
 /* ---------- Ảnh cơ sở ----------
@@ -221,6 +390,7 @@ export const photos = (rec) => (rec && Array.isArray(rec.anh) ? rec.anh.filter((
 export function setPhotos(id, list) {
   const rec = get(id);
   if (!rec) return;
+  kiem('edit', rec);
   const moi = new Set(list.map((a) => a.id));
   (rec.anh || []).forEach((a) => { if (!moi.has(a.id)) xoaAnh(a.id); });
   rec.anh = list.map(({ id: i, chu_thich, luc, truoc, sau }) => ({ id: i, chu_thich: chu_thich || '', luc, truoc, sau }));
@@ -232,5 +402,6 @@ export function setPhotos(id, list) {
 export async function gcPhotos(giu = []) {
   const dung = new Set(giu);
   state.records.forEach((r) => (r.anh || []).forEach((a) => dung.add(a.id)));
+  (state.booking || []).forEach((b) => b.anh && dung.add(b.anh));
   [...urls.keys()].forEach((id) => { if (!dung.has(id)) xoaAnh(id); });
 }

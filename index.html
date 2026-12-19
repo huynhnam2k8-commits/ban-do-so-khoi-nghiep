@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
-<link rel="stylesheet" href="css/app.css?v=12">
+<link rel="stylesheet" href="css/app.css?v=13">
 </head>
 <body>
 <a class="skip" href="#noi-dung">Bỏ qua, tới nội dung chính</a>
@@ -28,6 +28,9 @@
       <span>Khởi nghiệp Cần Thơ</span>
     </a>
     <nav class="nav-links" aria-label="Mục chính" id="nav-links"></nav>
+    <a class="round-btn glass guide-btn" href="#huong-dan" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8h.01"/></svg>
+    </a>
     <button class="login-btn" type="button" id="btn-login" aria-haspopup="dialog">Đăng nhập</button>
     <div class="settings">
       <button class="round-btn glass" type="button" id="btn-settings" aria-label="Cài đặt" aria-expanded="false">
@@ -45,15 +48,18 @@
   </div>
 </header>
 
+<div class="scope-bar" id="scope-bar" hidden></div>
 <main id="noi-dung"></main>
 
 <nav class="tabbar glass" aria-label="Mục chính trên điện thoại" id="tabbar"></nav>
 
 <footer class="foot">
+  <div class="foot-art" aria-hidden="true"><svg viewBox="0 0 600 120" preserveAspectRatio="xMidYMax slice"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M0 92 C150 84 450 84 600 92" stroke-width="4"/><path d="M190 96V18M410 96V18" stroke-width="5"/><path d="M190 22L60 90M190 22L100 90M190 22L140 90M190 22L240 90M190 22L280 90M410 22L540 90M410 22L500 90M410 22L460 90M410 22L360 90M410 22L320 90" stroke-width="1.2" opacity=".7"/></g><path d="M0 104 Q30 98 60 104 T120 104 T180 104 T240 104 T300 104 T360 104 T420 104 T480 104 T540 104 T600 104 V120 H0Z" fill="currentColor" opacity=".18"/></svg></div>
   <div class="wrap">
+    <p class="foot-cta"><button class="btn btn-ghost btn-sm" type="button" id="btn-booking">Đăng ký Booking Quảng cáo</button> <a class="btn btn-plain btn-sm" href="#huong-dan">Hướng dẫn sử dụng</a></p>
     <p><strong>Bản đồ số Thanh niên khởi nghiệp Cần Thơ.</strong> Nền tảng hỗ trợ tổ chức Đoàn TNCS Hồ Chí Minh, Hội LHTN Việt Nam TP. Cần Thơ nắm tình hình khởi nghiệp của thanh niên.</p>
     <p>Dữ liệu trên trang hiện là <strong>dữ liệu minh họa</strong>, chưa phải kết quả khảo sát thật. Danh mục 103 xã, phường theo Nghị quyết 1668/NQ-UBTVQH15, hiệu lực từ 01/7/2025.</p>
-    <p>Quyền riêng tư: chế độ Công khai chỉ hiện mô hình đã xác minh và chủ cơ sở đồng ý công khai; luôn ẩn số điện thoại, ngày sinh đầy đủ và số tiền vay. Nền bản đồ © OpenStreetMap, Esri.</p>
+    <p>Quyền riêng tư: chế độ Công khai chỉ hiện mô hình đã xác minh và chủ cơ sở đồng ý công khai; luôn ẩn số điện thoại riêng, ngày sinh đầy đủ và số tiền vay. SĐT công khai chỉ hiện khi khách bấm "Liên hệ mua" và chủ cơ sở cho phép. Quảng cáo luôn gắn nhãn "Tài trợ". Nền bản đồ © OpenStreetMap, Esri.</p>
   </div>
 </footer>
 
@@ -63,6 +69,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script type="module" src="js/app.js?v=9"></script>
+<script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>
