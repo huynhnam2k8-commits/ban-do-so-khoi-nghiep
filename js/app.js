@@ -183,8 +183,8 @@ const xaNgan = (x) => (x || '').replace(/^Phường /, 'P. ').replace(/^Xã /, '
 function phamVi() {
   if (!auth) return '';
   if (role === 'cbql_city') return 'toàn TP. Cần Thơ';
-  if (role === 'cbql_ward') return (auth.xa || []).map(xaNgan).join(', ');
-  if (role === 'cuhoi') return auth.dv_ten || (auth.dv || []).map(S.tenDonVi).join(', ');
+  if (role === 'cbql_ward') return ((auth && auth.xa) || []).map(xaNgan).join(', ');
+  if (role === 'cuhoi') return auth.dv_ten || ((auth && auth.dv) || []).map(S.tenDonVi).join(', ');
   if (role === 'youth') return 'hồ sơ của mình';
   return '';
 }
@@ -194,8 +194,8 @@ function inScope(rec) {
   if (!rec || !auth || isPublic()) return false;
   const d = S.latest(rec);
   if (role === 'cbql_city') return true;
-  if (role === 'cbql_ward') return (auth.xa || []).includes(d.xa_phuong);
-  if (role === 'cuhoi') return (auth.dv || []).includes(d.don_vi);
+  if (role === 'cbql_ward') return ((auth && auth.xa) || []).includes(d.xa_phuong);
+  if (role === 'cuhoi') return ((auth && auth.dv) || []).includes(d.don_vi);
   if (role === 'youth') return rec.id === S.myId();
   return false;
 }
@@ -304,7 +304,7 @@ function dangNhap(tk, mk) {
 }
 function dangXuat() {
   if (role === 'youth' && S.myId()) localStorage.setItem(YOUTH_LINK, S.myId());
-  auth = null; localStorage.removeItem(AUTH);
+  role = 'public'; auth = null; localStorage.removeItem(AUTH);
   S.setMyId(null);
   closeLogin();
   doiVai('public');
@@ -1835,9 +1835,9 @@ const VALID = {
     if (form.hien_sdt_lien_he && !form.dung_chung && !form.sdt_cong_khai.trim()) return 'Nhập SĐT công khai hoặc tắt "Cho phép hiện SĐT khi khách bấm Liên hệ mua".';
     if (!form.ngay_sinh) return 'Chọn ngày tháng năm sinh.';
     if (!form.xa_phuong) return 'Chọn xã, phường.';
-    if (role === 'cbql_ward' && !(auth.xa || []).includes(form.xa_phuong)) return `Tài khoản của bạn chỉ khai báo trong ${phamVi()}.`;
+    if (role === 'cbql_ward' && !((auth && auth.xa) || []).includes(form.xa_phuong)) return `Tài khoản của bạn chỉ khai báo trong ${phamVi()}.`;
     if (!form.don_vi) return 'Chọn đơn vị cơ sở (CUhoi) quản lý mô hình.';
-    if (role === 'cuhoi' && !(auth.dv || []).includes(form.don_vi)) return `Tài khoản của bạn chỉ khai báo cho ${phamVi()}.`;
+    if (role === 'cuhoi' && !((auth && auth.dv) || []).includes(form.don_vi)) return `Tài khoản của bạn chỉ khai báo cho ${phamVi()}.`;
     if (form.dia_chi.trim().length < 3) return 'Nhập địa chỉ cơ sở.';
     if (form.vi_do == null) return 'Bấm "Lấy vị trí hiện tại" hoặc chạm vào bản đồ để ghim vị trí cơ sở.';
     return '';
@@ -1874,7 +1874,7 @@ function tags(label, key, opts, req) {
 // Chọn đơn vị cơ sở (CUhoi) theo xã, phường đã chọn
 function donViField() {
   let ds = S.donVi(form.xa_phuong);
-  if (role === 'cuhoi') ds = ds.filter((u) => (auth.dv || []).includes(u.id));
+  if (role === 'cuhoi') ds = ds.filter((u) => ((auth && auth.dv) || []).includes(u.id));
   if (form.xa_phuong && !form.don_vi && ds.length === 1) { form.don_vi = ds[0].id; saveDraft(); }
   return el('label', { class: 'field' }, el('span', {}, 'Đơn vị cơ sở (CUhoi)', el('span', { class: 'req' }, ' *')),
     el('select', { class: 'input', disabled: !form.xa_phuong || null, onchange: (e) => { form.don_vi = e.target.value; saveDraft(); } },
@@ -1925,7 +1925,7 @@ function viewKhaiBao() {
       el('label', { class: 'field' }, 'Chức vụ trong cơ sở (nếu có)', el('input', { class: 'input', list: 'goi-y-cv', value: form.chuc_vu, oninput: (e) => { form.chuc_vu = e.target.value; saveDraft(); } }),
         el('datalist', { id: 'goi-y-cv' }, ['Chủ cơ sở', 'Chủ hộ kinh doanh', 'Đồng sáng lập', 'Giám đốc', 'Giám đốc hợp tác xã', 'Tổ trưởng tổ hợp tác', 'Quản lý vận hành'].map((x) => el('option', { value: x })))),
       el('label', { class: 'field' }, el('span', {}, 'Xã, phường tại TP. Cần Thơ', el('span', { class: 'req' }, ' *')),
-        el('input', { class: 'input', list: 'ds-xa', value: form.xa_phuong, placeholder: 'Gõ để tìm trong 103 xã, phường', onchange: (e) => { const v = wardList.find((w) => w.ten.toLowerCase() === e.target.value.trim().toLowerCase()); form.xa_phuong = v ? v.ten : ''; if (!v) toast('Chọn đúng tên trong danh sách 103 xã, phường'); if (!S.donVi(form.xa_phuong).some((u) => u.id === form.don_vi)) form.don_vi = role === 'cuhoi' && S.donVi(form.xa_phuong).some((u) => (auth.dv || []).includes(u.id)) ? auth.dv[0] : ''; saveDraft(); rerender(true); } }),
+        el('input', { class: 'input', list: 'ds-xa', value: form.xa_phuong, placeholder: 'Gõ để tìm trong 103 xã, phường', onchange: (e) => { const v = wardList.find((w) => w.ten.toLowerCase() === e.target.value.trim().toLowerCase()); form.xa_phuong = v ? v.ten : ''; if (!v) toast('Chọn đúng tên trong danh sách 103 xã, phường'); if (!S.donVi(form.xa_phuong).some((u) => u.id === form.don_vi)) form.don_vi = role === 'cuhoi' && S.donVi(form.xa_phuong).some((u) => ((auth && auth.dv) || []).includes(u.id)) ? auth.dv[0] : ''; saveDraft(); rerender(true); } }),
         el('datalist', { id: 'ds-xa' }, wardList.map((w) => el('option', { value: w.ten }, w.truoc_day ? `Trước đây: ${w.truoc_day}` : '')))),
       donViField(),
       inp('Địa chỉ cơ sở (ấp, khu vực, số nhà)', 'dia_chi', {}, true),
