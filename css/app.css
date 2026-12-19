@@ -732,3 +732,11 @@ body.no-scroll { overflow: hidden; }
 @media print { .scope-bar, .td-band, .foot-art, .foot-cta { display: none !important; } }
 .sdt-set .consent, .ed-block .consent { padding: 10px 12px; }
 .td-band { scroll-margin-top: calc(var(--nav-h) + 6px); }
+.drawer { overflow-x: hidden; }
+.drawer-head > div:first-child { min-width: 0; flex: 1; }
+.drawer-body { overflow-x: hidden; }
+.drawer-tabs .seg { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); scrollbar-width: none; }
+.drawer-tabs .seg::-webkit-scrollbar { display: none; }
+.gh-cover, .gh-block, .td-card { min-width: 0; max-width: 100%; }
+@media (max-width: 767px) { .drawer { width: auto; left: 0; right: 0; } }
+@media (min-width: 768px) { .drawer { width: min(560px, 100%); } }
