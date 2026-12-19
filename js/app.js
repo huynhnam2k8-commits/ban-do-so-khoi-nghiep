@@ -49,7 +49,8 @@ let toastT;
 // act: { label, fn } hiện thêm một nút trong thông báo (ví dụ Hoàn tác)
 function toast(msg, act) {
   const t = $('#toast');
-  t.replaceChildren(el('span', {}, msg), act ? el('button', { type: 'button', class: 'toast-act', onclick: () => { t.classList.remove('on'); act.fn(); } }, act.label) : null);
+  t.replaceChildren(el('span', {}, msg));
+  if (act) t.append(el('button', { type: 'button', class: 'toast-act', onclick: () => { t.classList.remove('on'); act.fn(); } }, act.label));
   t.classList.toggle('has-act', !!act);
   t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), act ? 7000 : 2600);
@@ -457,7 +458,7 @@ function openFilterSheet() {
     const nguon = visible();
     const xas = [...new Set(nguon.map((r) => S.latest(r).xa_phuong))].sort((a, b) => a.localeCompare(b, 'vi'));
     const dvs = nhap.xa_phuong.flatMap((x) => S.donVi(x)).filter((u) => nguon.some((r) => S.latest(r).don_vi === u.id));
-    body.replaceChildren(
+    body.replaceChildren(...[
       nhom('xa_phuong', 'Xã, phường', xas.map((x) => [x, x]), `(${xas.length} nơi có mô hình)`),
       nhap.xa_phuong.length ? nhom('don_vi', 'Đơn vị cơ sở (CUhoi)', dvs.map((u) => [u.id, u.ten])) : null,
       nhom('linh_vuc', 'Lĩnh vực', S.LINH_VUC.map((x) => [x, x])),
@@ -470,7 +471,7 @@ function openFilterSheet() {
       nhom('du_lieu', 'Mức đầy đủ dữ liệu', Object.entries(DU_LIEU).filter(([, x]) => !x[2] || rank() >= x[2]).map(([k, [t]]) => [k, t]), '(cần đủ các ý đã chọn)'),
       isManager() ? nhom('cap_nhat', 'Thời gian cập nhật', Object.entries(CAP_NHAT).map(([k, [t]]) => [k, t])) : null,
       rank() >= 2 ? el('label', { class: 'consent flt-kho' }, el('input', { type: 'checkbox', checked: !!nhap.kho, onchange: (e) => { nhap.kho = e.target.checked ? '1' : ''; ve(); } }),
-        el('span', {}, el('strong', {}, 'Chỉ xem kho lưu trữ. '), 'Các cơ sở đã bỏ tiệm, không còn hiện trên bản đồ.')) : null);
+        el('span', {}, el('strong', {}, 'Chỉ xem kho lưu trữ. '), 'Các cơ sở đã bỏ tiệm, không còn hiện trên bản đồ.')) : null].filter(Boolean));
     tinh();
   };
   const dong = () => { if (!locEl) return; locEl.remove(); locEl = null; document.body.classList.remove('no-scroll'); if (back && back.isConnected) back.focus(); };
@@ -646,12 +647,12 @@ function openLightbox(list, i) {
   lb = { node, list, i, back: document.activeElement };
   const ve = () => {
     const a = list[lb.i];
-    node.replaceChildren(
+    node.replaceChildren(...[
       el('figure', {}, el('img', { src: S.photoUrl(a.id), alt: a.chu_thich || 'Ảnh cơ sở' }),
         el('figcaption', {}, [a.chu_thich, list.length > 1 ? `${lb.i + 1}/${list.length}` : '', a.luc ? `chụp ngày ${ngay(a.luc)}` : ''].filter(Boolean).join(' · '))),
       el('button', { class: 'x-btn lb-x', type: 'button', 'aria-label': 'Đóng ảnh', html: ICON.x, onclick: closeLightbox }),
       list.length > 1 ? el('button', { class: 'lb-nav lb-prev', type: 'button', 'aria-label': 'Ảnh trước', onclick: () => lb.buoc(-1) }, '‹') : null,
-      list.length > 1 ? el('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': 'Ảnh sau', onclick: () => lb.buoc(1) }, '›') : null);
+      list.length > 1 ? el('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': 'Ảnh sau', onclick: () => lb.buoc(1) }, '›') : null].filter(Boolean));
   };
   lb.buoc = (k) => { lb.i = (lb.i + k + list.length) % list.length; ve(); };
   node.addEventListener('click', (e) => { if (e.target === node || e.target.tagName === 'FIGURE') closeLightbox(); });
@@ -792,7 +793,7 @@ function lienHe(rec, sm = true) {
 }
 
 /* ---------- Gian hàng số và câu chuyện sản phẩm ---------- */
-const dsSanPham = (d) => String(d.san_pham || '').split(/[,;]| và /).map((x) => x.trim()).filter((x) => x.length > 1).slice(0, 6);
+const dsSanPham = (d) => String(d.san_pham || '').split(/[,;]| và /).map((x) => x.trim()).filter((x) => x.length > 1).map((x) => x[0].toLocaleUpperCase('vi') + x.slice(1)).slice(0, 6);
 const coCauChuyen = (d) => { const c = d.cau_chuyen || {}; return !!(c.nguon_goc || c.nguoi_lam || c.dac_trung); };
 function gianHang(rec) {
   const d = S.latest(rec), cc = d.cau_chuyen || {}, ps = S.photos(rec), c = mauLV(d.linh_vuc);
@@ -871,8 +872,8 @@ function openEditSheet(id) {
       const nutXoa = el('button', { class: 'btn btn-danger btn-sm', type: 'button', disabled: true }, 'Xóa vĩnh viễn');
       cb.addEventListener('change', () => { nutXoa.disabled = !cb.checked; });
       nutXoa.addEventListener('click', () => { if (thu('delete', rec, () => S.hardDelete(id))) { close(); if (drawerId === id) closeDrawer(); toast('Đã xóa vĩnh viễn hồ sơ'); } });
+      if (d.vay_nhcsxh === 'da_vay') xn.append(el('p', { class: 'notice notice-amber' }, 'Cơ sở này đang có khoản vay NHCSXH. Nên chuyển vào kho lưu trữ để còn đối chiếu, thay vì xóa hẳn.'));
       xn.append(
-        d.vay_nhcsxh === 'da_vay' ? el('p', { class: 'notice notice-amber' }, 'Cơ sở này đang có khoản vay NHCSXH. Nên chuyển vào kho lưu trữ để còn đối chiếu, thay vì xóa hẳn.') : null,
         el('label', { class: 'consent' }, cb, el('span', {}, 'Tôi hiểu hồ sơ, lịch sử cập nhật và ảnh sẽ mất hẳn, không khôi phục được.')),
         nutXoa);
       khoi3 = el('section', { class: 'ed-block ed-danger' }, el('h3', {}, 'Xóa vĩnh viễn'),
@@ -1402,7 +1403,7 @@ function renderDrawer() {
     ];
   }
   const dr = $('#drawer');
-  dr.replaceChildren(
+  dr.replaceChildren(...[
     el('div', { class: 'drawer-head' },
       el('div', {}, el('h2', { id: 'dr-title', html: `${esc(d.ten_mo_hinh)} ${rec.xac_minh === 'da_xac_minh' ? ICON.check : ''}` }), el('p', { class: 'sub' }, `${d.linh_vuc} · ${d.xa_phuong}`),
         el('div', { class: 'chips', style: 'margin-top:6px' },
@@ -1415,7 +1416,7 @@ function renderDrawer() {
       el('button', { class: 'x-btn', type: 'button', 'aria-label': 'Đóng', onclick: closeDrawer, html: ICON.x })),
     rec.luu_tru ? el('p', { class: 'notice notice-amber dr-arch' }, `Cơ sở đã bỏ tiệm ngày ${ngay(rec.luu_tru.luc)} (${rec.luu_tru.ly_do}), không còn hiện trên bản đồ.`) : null,
     el('div', { class: 'drawer-tabs' }, el('div', { class: 'seg', role: 'tablist' }, tabs.map(([k, t]) => el('button', { type: 'button', role: 'tab', 'aria-pressed': String(drawerTab === k), 'aria-selected': String(drawerTab === k), onclick: () => { drawerTab = k; renderDrawer(); } }, t)))),
-    el('div', { class: 'drawer-body' }, body));
+    el('div', { class: 'drawer-body' }, body)].filter(Boolean));
 }
 const TRUONG = [['ten_mo_hinh', 'Tên mô hình'], ['giai_doan', 'Giai đoạn'], ['linh_vuc', 'Lĩnh vực'], ['loai_hinh', 'Loại hình'], ['san_pham', 'Sản phẩm'], ['von_dau_tu', 'Vốn đầu tư'], ['vay_nhcsxh', 'Vay NHCSXH'], ['so_tien_vay', 'Số tiền vay'], ['xa_phuong', 'Xã, phường'], ['don_vi', 'Đơn vị CUhoi'], ['sdt_cong_khai', 'SĐT công khai'], ['hien_sdt_lien_he', 'Hiện SĐT khi bấm Liên hệ mua'], ['slogan', 'Khẩu hiệu'], ['cau_chuyen', 'Câu chuyện sản phẩm'], ['chuc_vu', 'Chức vụ'], ['kho_khan', 'Khó khăn'], ['thuan_loi', 'Thuận lợi'], ['kien_nghi', 'Kiến nghị'], ['cau_hoi_cuhoi', 'Câu hỏi gửi CUhoi']];
 function diffList(a, b, pub) {
