@@ -741,3 +741,25 @@ body.no-scroll { overflow: hidden; }
 @media (max-width: 767px) { .drawer { width: auto; left: 0; right: 0; } }
 @media (min-width: 768px) { .drawer { width: min(560px, 100%); } }
 .login-who div > span { display: block; }
+
+/* Ảnh thật Cần Thơ */
+.tay-do { padding-top: 48px; padding-bottom: 40px; }
+.td-mosaic { display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; margin-top: 24px; height: clamp(320px, 44vw, 520px); }
+.td-photo { position: relative; margin: 0; border-radius: 22px; overflow: hidden; background: linear-gradient(150deg, #003E7E, #0071E3 60%, #0EA5E9); }
+.td-photo.big { grid-row: 1 / 3; }
+.td-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s var(--ease); }
+.td-photo:hover img { transform: scale(1.03); }
+.td-photo figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 16px 12px; color: #fff; font-weight: 600; font-size: 15px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.55)); }
+.ct-credit { margin-top: 10px; font-size: 11.5px; color: var(--text-tertiary); line-height: 1.5; }
+.ct-credit a { color: inherit; }
+.cinema-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; mix-blend-mode: luminosity; }
+.cinema::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,62,126,.15), rgba(0,40,90,.75)); pointer-events: none; }
+.cinema > .play, .cinema > .cinema-txt { z-index: 1; }
+.cp-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
+.clip-poster .cp-txt, .clip-poster .lb-nav { z-index: 1; }
+.clip-poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,40,90,.7), rgba(0,40,90,.35)); }
+@media (max-width: 767px) {
+  .td-mosaic { grid-template-columns: 1fr 1fr; grid-template-rows: 200px 140px; height: auto; }
+  .td-photo.big { grid-column: 1 / 3; grid-row: auto; }
+  .td-photo figcaption { font-size: 13px; padding: 22px 12px 10px; }
+}

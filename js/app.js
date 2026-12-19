@@ -886,6 +886,35 @@ function openEditSheet(id) {
 const nutSua = (rec, cls = 'btn-ghost') => (can('edit', rec) ? el('button', { class: `btn ${cls} btn-sm`, type: 'button', onclick: () => openEditSheet(rec.id) },
   el('span', { class: 'ico', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>' }), 'Sửa') : null);
 
+/* ---------- Ảnh thật về Cần Thơ, miền Tây ----------
+   Ảnh từ Pexels (giấy phép Pexels, dùng miễn phí) và Wikimedia Commons (giấy phép cho dùng lại), có ghi nguồn.
+   Không tải được ảnh chính thì thử ảnh dự phòng; vẫn lỗi thì ẩn ảnh, khung giữ nền màu. */
+const WM = 'https://upload.wikimedia.org/wikipedia/commons/thumb/';
+const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1280`;
+const ANH_CT = [
+  { id: 'cau', ten: 'Cầu Cần Thơ lúc hoàng hôn', ngan: 'Cầu Cần Thơ', src: PX(4318281), nguon: 'Pexels',
+    tg: 'Van Long Bui', gp: 'giấy phép Pexels', trang: 'https://www.pexels.com/photo/silhouette-of-bridge-during-sunset-4318281/',
+    dp: WM + '7/7b/Cau-can-tho-tuonglamphotos.jpg/1280px-Cau-can-tho-tuonglamphotos.jpg' },
+  { id: 'cho-noi', ten: 'Chợ nổi Cái Răng buổi sớm', ngan: 'Chợ nổi Cái Răng', src: PX(9690987), nguon: 'Pexels',
+    tg: 'Tran Le Tuan', gp: 'giấy phép Pexels', trang: 'https://www.pexels.com/photo/fishermen-on-boats-in-village-9690987/',
+    dp: WM + 'd/d4/Cai_Rang_floating_market_%2815886375226%29.jpg/960px-Cai_Rang_floating_market_%2815886375226%29.jpg' },
+  { id: 'ninh-kieu', ten: 'Bến Ninh Kiều về đêm', ngan: 'Bến Ninh Kiều', src: WM + '1/17/Ben_Ninh_Kieu_%2832514299085%29.jpg/960px-Ben_Ninh_Kieu_%2832514299085%29.jpg', nguon: 'Wikimedia Commons',
+    tg: 'huynhloc', gp: 'phạm vi công cộng', trang: 'https://commons.wikimedia.org/wiki/File:Ben_Ninh_Kieu_(32514299085).jpg' },
+];
+const anhCT = (id) => ANH_CT.find((a) => a.id === id);
+const imgCT = (a, cls = '', eager = false) => el('img', { class: 'ct-img ' + cls, src: a.src, alt: a.ten, loading: eager ? null : 'lazy', decoding: 'async', referrerpolicy: 'no-referrer',
+  onerror: (e) => { const t = e.target; if (a.dp && t.dataset.dp !== '1') { t.dataset.dp = '1'; t.src = a.dp; } else t.hidden = true; } });
+const ghiNguonCT = (ds = ANH_CT) => el('p', { class: 'ct-credit' }, 'Ảnh: ', ds.map((a, i) => [i ? '; ' : '', el('a', { href: a.trang, target: '_blank', rel: 'noopener' }, a.ngan), ` (${a.tg}, ${a.nguon}, ${a.gp})`]), '.');
+function dayTayDo() {
+  const [cau, cho, nk] = ANH_CT;
+  const o = (a, cls) => el('figure', { class: 'td-photo ' + cls }, imgCT(a), el('figcaption', {}, a.ten));
+  return el('section', { class: 'band tay-do', 'aria-label': 'Hình ảnh Cần Thơ' }, el('div', { class: 'wrap' },
+    el('h2', { class: 'section-title' }, 'Tuổi trẻ Tây Đô, khởi nghiệp bên sông Hậu.'),
+    el('p', { class: 'section-sub' }, 'Từ chợ nổi Cái Răng đến bến Ninh Kiều, mỗi mô hình trên bản đồ là một câu chuyện của miền sông nước.'),
+    el('div', { class: 'td-mosaic' }, o(cau, 'big'), o(cho, ''), o(nk, '')),
+    ghiNguonCT()));
+}
+
 /* ---------- Hình cầu Cần Thơ (cầu dây văng) và sông Hậu ---------- */
 const CAU_CT_SVG = '<svg class="cau-ct" viewBox="0 0 600 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M0 92 C150 84 450 84 600 92" stroke-width="4"/><path d="M190 96V18M410 96V18" stroke-width="5"/><path d="M190 22L60 90M190 22L90 90M190 22L120 90M190 22L150 90M190 22L230 90M190 22L260 90M190 22L290 90M190 22L300 90M410 22L540 90M410 22L510 90M410 22L480 90M410 22L450 90M410 22L370 90M410 22L340 90M410 22L310 90M410 22L300 90" stroke-width="1.2" opacity=".75"/></g><path d="M0 104 Q30 98 60 104 T120 104 T180 104 T240 104 T300 104 T360 104 T420 104 T480 104 T540 104 T600 104 V120 H0Z" fill="currentColor" opacity=".18"/></svg>';
 
@@ -943,12 +972,13 @@ function moClipGioiThieu() {
     let i = 0;
     const box = el('div', { class: 'clip-frame clip-poster' });
     const ve = () => box.replaceChildren(
+      imgCT(ANH_CT[i % ANH_CT.length], 'cp-photo', true),
       el('div', { class: 'cp-art', 'aria-hidden': 'true', html: CAU_CT_SVG }),
       el('div', { class: 'cp-txt' }, el('small', {}, `${i + 1}/${SLIDE_GT.length}`), el('h3', {}, SLIDE_GT[i][0]), el('p', {}, SLIDE_GT[i][1])),
       el('button', { class: 'lb-nav lb-prev', type: 'button', 'aria-label': 'Ý trước', onclick: () => { i = (i + SLIDE_GT.length - 1) % SLIDE_GT.length; ve(); } }, '‹'),
       el('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': 'Ý sau', onclick: () => { i = (i + 1) % SLIDE_GT.length; ve(); } }, '›'));
     ve();
-    return [box, el('p', { class: 'muted' }, 'Clip giới thiệu đang được thực hiện. Trong lúc chờ, xem nhanh 4 ý chính ở trên.')];
+    return [box, el('p', { class: 'muted' }, 'Clip giới thiệu đang được thực hiện. Trong lúc chờ, xem nhanh 4 ý chính ở trên.'), ghiNguonCT()];
   }, 'clip-card');
 }
 function moBaiHoc(b) {
@@ -964,6 +994,7 @@ function moBaiHoc(b) {
 }
 function cinemaCard() {
   return el('button', { type: 'button', class: 'cinema', onclick: moClipGioiThieu, 'aria-label': 'Mở clip giới thiệu' },
+    imgCT(anhCT('cau'), 'cinema-photo'),
     el('div', { class: 'cinema-art', 'aria-hidden': 'true', html: CAU_CT_SVG }),
     el('span', { class: 'play', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>' }),
     el('span', { class: 'cinema-txt' }, el('small', {}, 'Clip giới thiệu'), el('strong', {}, 'Bản đồ số Thanh niên khởi nghiệp Cần Thơ'), el('em', {}, S.media().gioi_thieu ? 'Bấm để xem' : 'Clip đang thực hiện · xem nhanh 4 ý chính')));
@@ -1199,7 +1230,7 @@ function viewTongQuan() {
   const qc = el('section', { class: 'band band-grey' }, el('div', { class: 'wrap' }, el('div', { class: 'card qc-cta' },
     el('div', {}, el('h3', {}, 'Muốn sản phẩm của đơn vị được nhiều người biết hơn?'), el('p', { class: 'muted' }, 'Đăng ký Booking quảng cáo: chọn vị trí, thời gian hiển thị. Nội dung được kiểm duyệt và gắn nhãn Tài trợ.')),
     el('button', { class: 'btn btn-primary', type: 'button', onclick: openBooking }, 'Đăng ký Booking Quảng cáo'))));
-  const v = el('div', { class: 'view' }, hero, td2, bento, clip, steps, carousel, qc);
+  const v = el('div', { class: 'view' }, hero, td2, dayTayDo(), bento, clip, steps, carousel, qc);
   requestAnimationFrame(() => {
     const box = v.querySelector('#hero-map');
     if (!box.isConnected || box._leaflet_id) return;
