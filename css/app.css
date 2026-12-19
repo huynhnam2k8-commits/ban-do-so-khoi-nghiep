@@ -752,10 +752,10 @@ body.no-scroll { overflow: hidden; }
 .td-photo figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 16px 12px; color: #fff; font-weight: 600; font-size: 15px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.55)); }
 .ct-credit { margin-top: 10px; font-size: 11.5px; color: var(--text-tertiary); line-height: 1.5; }
 .ct-credit a { color: inherit; }
-.cinema-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; mix-blend-mode: luminosity; }
-.cinema::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,62,126,.15), rgba(0,40,90,.75)); pointer-events: none; }
+.cinema-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cinema::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,20,50,.72)); pointer-events: none; }
 .cinema > .play, .cinema > .cinema-txt { z-index: 1; }
-.cp-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
+.cp-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .8; }
 .clip-poster .cp-txt, .clip-poster .lb-nav { z-index: 1; }
 .clip-poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,40,90,.7), rgba(0,40,90,.35)); }
 @media (max-width: 767px) {
@@ -763,3 +763,4 @@ body.no-scroll { overflow: hidden; }
   .td-photo.big { grid-column: 1 / 3; grid-row: auto; }
   .td-photo figcaption { font-size: 13px; padding: 22px 12px 10px; }
 }
+.cinema-photo:not([hidden]) ~ .cinema-art, .cp-photo:not([hidden]) ~ .cp-art { display: none; }
