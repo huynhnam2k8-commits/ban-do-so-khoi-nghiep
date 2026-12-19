@@ -554,7 +554,7 @@ function summaryNode(rec, hero) {
       el('div', { class: 'sum-head' },
         el('div', { class: 'chips' },
           d.giai_doan ? el('span', { class: 'chip' }, el('i', { class: 'dot', style: `background:${MAU_GD[d.giai_doan] || '#64748B'}` }), d.giai_doan) : null,
-          isManager() ? hsBadge(health(rec)) : null,
+          isManager() && canSee(rec) ? hsBadge(health(rec)) : null,
           isManager() && rec.xac_minh !== 'da_xac_minh' ? el('span', { class: 'chip chip-amber' }, S.XAC_MINH[rec.xac_minh]) : null,
           rec.minh_hoa ? el('span', { class: 'chip chip-amber' }, 'Minh họa') : null),
         el('h3', { id: 'sum-title', html: `${esc(d.ten_mo_hinh)} ${rec.xac_minh === 'da_xac_minh' ? ICON.check : ''}` }),
@@ -1083,7 +1083,9 @@ function viewTongQuan() {
   const rs = visible();
   const ds = rs.map(S.latest);
   const tongVon = ds.reduce((s, d) => s + (+d.von_dau_tu || 0), 0);
-  const hs = rs.map(health);
+  // Chỉ số nhạy cảm của cán bộ chỉ tính trong địa bàn phụ trách
+  const rsP = trongPhamVi(rs), dsP = rsP.map(S.latest);
+  const hs = rsP.map(health);
   const tb = hs.length ? Math.round(hs.reduce((s, h) => s + h.score, 0) / hs.length) : 0;
   const nOk = hs.filter((h) => h.level === 'healthy').length, nW = hs.filter((h) => h.level === 'watch').length, nC = hs.filter((h) => h.level === 'critical').length;
 
@@ -1120,14 +1122,14 @@ function viewTongQuan() {
   const grad = lv.map(([k, n]) => { const a = (acc / ds.length) * 360; acc += n; return `${mauLV(k)} ${a}deg ${(acc / ds.length) * 360}deg`; }).join(',');
   const vay = count(ds, (d) => d.vay_nhcsxh);
   const vayN = (k) => (vay.find((x) => x[0] === k) || [0, 0])[1];
-  const tienVay = ds.filter((d) => d.vay_nhcsxh === 'da_vay').reduce((s, d) => s + (+d.so_tien_vay || 0), 0);
-  const kk = count(ds, (d) => d.kho_khan).slice(0, 3);
-  const kn = count(ds, (d) => d.kien_nghi).slice(0, 2);
+  const tienVay = dsP.filter((d) => d.vay_nhcsxh === 'da_vay').reduce((s, d) => s + (+d.so_tien_vay || 0), 0);
+  const kk = count(dsP, (d) => d.kho_khan).slice(0, 3);
+  const kn = count(dsP, (d) => d.kien_nghi).slice(0, 2);
   const feed = [];
   rs.forEach((r) => {
     const s = r.lich_su[r.lich_su.length - 1];
     feed.push({ luc: s.luc, t: `${S.latest(r).ten_mo_hinh}: ${s.ghi_chu.toLowerCase()}`, c: '#0071E3' });
-    if (isManager()) r.ho_tro.forEach((h) => feed.push({ luc: h.luc, t: `${h.loai} cho ${S.latest(r).ten_mo_hinh}`, c: '#10B981' }));
+    if (isManager() && canSee(r)) r.ho_tro.forEach((h) => feed.push({ luc: h.luc, t: `${h.loai} cho ${S.latest(r).ten_mo_hinh}`, c: '#10B981' }));
   });
   feed.sort((a, b) => b.luc.localeCompare(a.luc));
   const ringC = 2 * Math.PI * 52;
@@ -1177,7 +1179,7 @@ function viewTongQuan() {
       el('div', { class: 'actions' }, el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => xemQC(b, true) }, 'Xem chi tiết'))); }), tieuBieu.map((r) => {
       const d = S.latest(r);
       return el('article', { class: 'card' },
-        el('div', { class: 'chips' }, el('span', { class: 'chip chip-blue' }, d.linh_vuc), !isManager() ? null : hsBadge(health(r))),
+        el('div', { class: 'chips' }, el('span', { class: 'chip chip-blue' }, d.linh_vuc), !isManager() || !canSee(r) ? null : hsBadge(health(r))),
         el('h3', { html: `${esc(d.ten_mo_hinh)} ${ICON.check}` }),
         d.slogan ? el('p', { class: 'slogan' }, `“${d.slogan}”`) : null,
         el('p', { class: 'muted' }, d.san_pham),
@@ -1259,7 +1261,7 @@ function viewBanDo() {
     return el('li', {}, el('button', { type: 'button', onclick: () => flyTo(r.id) },
       el('strong', { html: `${esc(d.ten_mo_hinh)} ${r.xac_minh === 'da_xac_minh' ? ICON.check : ''}` }),
       el('small', {}, `${d.xa_phuong} · ${d.linh_vuc}`, phTag(r)),
-      !isManager() ? null : el('span', { class: 'chips' }, hsBadge(health(r)), r.xac_minh !== 'da_xac_minh' ? el('span', { class: 'chip chip-amber' }, S.XAC_MINH[r.xac_minh]) : null)));
+      !isManager() || !canSee(r) ? null : el('span', { class: 'chips' }, hsBadge(health(r)), r.xac_minh !== 'da_xac_minh' ? el('span', { class: 'chip chip-amber' }, S.XAC_MINH[r.xac_minh]) : null)));
   }));
   if (!rs.length) list.append(el('li', { class: 'muted', style: 'padding:12px;color:var(--text-secondary)' }, 'Không có mô hình nào khớp bộ lọc.'));
 
@@ -1269,7 +1271,7 @@ function viewBanDo() {
 const markers = new Map();
 function mauGhim(r) {
   const d = S.latest(r);
-  return mauTheo === 'suc_khoe' ? MAU_HS[health(r).level] : mauTheo === 'giai_doan' ? (MAU_GD[d.giai_doan] || '#64748B') : mauLV(d.linh_vuc);
+  return mauTheo === 'suc_khoe' ? (canSee(r) ? MAU_HS[health(r).level] : '#CBD5E1') : mauTheo === 'giai_doan' ? (MAU_GD[d.giai_doan] || '#64748B') : mauLV(d.linh_vuc);
 }
 function drawMap(rs, box) {
   if (!box || !box.isConnected || box._leaflet_id) return;
@@ -1295,7 +1297,7 @@ function drawMap(rs, box) {
   if (hasFilter() && markers.size) map.fitBounds(L.latLngBounds([...markers.values()].map((m) => m.getLatLng())).pad(0.3), { maxZoom: 14 });
   // Chú giải
   const lg = $('#map-legend');
-  const items = mauTheo === 'suc_khoe' ? Object.entries(MUC).map(([k, t]) => [MAU_HS[k], t]) : mauTheo === 'giai_doan' ? Object.entries(MAU_GD).map(([k, c]) => [c, k]) : [...new Set(rs.map((r) => S.latest(r).linh_vuc))].map((k) => [mauLV(k), k]);
+  const items = mauTheo === 'suc_khoe' ? [...Object.entries(MUC).map(([k, t]) => [MAU_HS[k], t]), ...(rank() < 4 ? [['#CBD5E1', 'Ngoài địa bàn phụ trách']] : [])] : mauTheo === 'giai_doan' ? Object.entries(MAU_GD).map(([k, c]) => [c, k]) : [...new Set(rs.map((r) => S.latest(r).linh_vuc))].map((k) => [mauLV(k), k]);
   lg.replaceChildren(...items.map(([c, t]) => el('span', {}, el('i', { class: 'dot', style: `background:${c}` }), t)));
   if (focusId) { const id = focusId; focusId = null; setTimeout(() => flyTo(id), 300); }
   cum.__ref = true; drawMap.cum = cum;
