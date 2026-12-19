@@ -122,7 +122,7 @@ const CAU_HOI_MAU = [
 const SLOGAN = ['Sạch từ gốc, ngon tận tay', 'Vị miền Tây trong từng sản phẩm', 'Làm thật, bán thật, giữ chữ tín', 'Tuổi trẻ Tây Đô sáng tạo mỗi ngày'];
 function cauChuyenMau(d, i) {
   return {
-    nguon_goc: `Nguyên liệu lấy tại ${d.xa_phuong} và các vùng lân cận, chọn lọc theo mùa.`,
+    nguon_goc: `Khởi nguồn tại ${d.xa_phuong}, từ nhu cầu thực tế của bà con và khách hàng quanh vùng.`,
     nguoi_lam: `${d.ho_ten} cùng ${2 + (i % 4)} lao động trẻ trong vùng trực tiếp làm ra sản phẩm.`,
     dac_trung: `${d.san_pham}: làm theo quy trình riêng của cơ sở, đậm chất Cần Thơ.`,
   };

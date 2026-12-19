@@ -1,5 +1,5 @@
 // Bản đồ số Thanh niên khởi nghiệp Cần Thơ: 3 góc nhìn Cán bộ / Thanh niên / Công khai
-import * as S from './store.js?v=6';
+import * as S from './store.js?v=7';
 import { nenAnh, dungLuong, GIOI_HAN_KB } from './imageCompress.js?v=1';
 
 /* ---------- Tiện ích ---------- */
@@ -1151,14 +1151,14 @@ function viewTongQuan() {
           el('li', {}, el('i', { style: 'background:#0071E3' }), el('span', {}, 'Đã vay'), el('b', {}, String(vayN('da_vay')))),
           el('li', {}, el('i', { style: 'background:#F59E0B' }), el('span', {}, 'Dự kiến vay'), el('b', {}, String(vayN('du_kien')))),
           el('li', {}, el('i', { style: 'background:#CBD5E1' }), el('span', {}, 'Chưa có nhu cầu'), el('b', {}, String(vayN('chua_co_nhu_cau'))))),
-        !isManager() ? null : el('p', { style: 'margin-top:14px' }, el('span', { class: 'muted' }, 'Tổng dư nợ đã vay '), el('br'), el('span', { class: 'big' }, tien(tienVay)))),
+        !isManager() ? null : el('p', { style: 'margin-top:14px' }, el('span', { class: 'muted' }, rank() < 4 ? `Dư nợ đã vay trong ${phamVi()} ` : 'Tổng dư nợ đã vay '), el('br'), el('span', { class: 'big' }, tien(tienVay)))),
       !isManager() ? el('article', { class: 'card c4' }, el('h3', {}, 'Mô hình đã xác minh'), el('p', { class: 'muted' }, 'Được cán bộ Đoàn kiểm tra và chủ cơ sở đồng ý công khai.'), el('p', { class: 'big', style: 'margin-top:18px' }, String(rs.length)))
-        : el('article', { class: 'card c4' }, el('h3', {}, 'Sức khỏe hệ sinh thái'), el('p', { class: 'muted' }, 'Điểm trung bình 0–100.'),
+        : el('article', { class: 'card c4' }, el('h3', {}, 'Sức khỏe hệ sinh thái'), el('p', { class: 'muted' }, rank() < 4 ? `Điểm trung bình 0–100, trong ${phamVi()}.` : 'Điểm trung bình 0–100.'),
           el('div', { class: 'ring', html: `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#EEF0F3" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="${tb >= 75 ? '#16A34A' : tb >= 50 ? '#F59E0B' : '#EF4444'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(tb / 100) * ringC} ${ringC}"/></svg><div class="ring-c"><div>${tb}<small>/100</small></div></div>` }),
           el('div', { class: 'health-split' }, el('span', {}, el('i', { class: 'dot', style: 'background:#16A34A' }), `${nOk} ổn định`), el('span', {}, el('i', { class: 'dot', style: 'background:#F59E0B' }), `${nW} lưu ý`), el('span', {}, el('i', { class: 'dot', style: 'background:#EF4444' }), `${nC} cảnh báo`))),
       !isManager() ? el('article', { class: 'card c4' }, el('h3', {}, 'Giai đoạn phát triển'), el('p', { class: 'muted' }, 'Số mô hình ở mỗi giai đoạn.'),
         el('ol', { class: 'ol' }, S.GIAI_DOAN.map((g) => [g, ds.filter((d) => d.giai_doan === g).length]).filter((x) => x[1]).map(([g, n]) => el('li', {}, el('span', {}, g), el('b', { class: 'num' }, String(n))))))
-      : el('article', { class: 'card c4' }, el('h3', {}, 'Nút thắt nóng nhất'), el('p', { class: 'muted' }, 'Khó khăn và kiến nghị được nêu nhiều nhất.'),
+      : el('article', { class: 'card c4' }, el('h3', {}, 'Nút thắt nóng nhất'), el('p', { class: 'muted' }, rank() < 4 ? `Khó khăn và kiến nghị nêu nhiều nhất trong ${phamVi()}.` : 'Khó khăn và kiến nghị được nêu nhiều nhất.'),
         el('ol', { class: 'ol' }, kk.map(([k, n]) => el('li', {}, el('span', {}, k), el('b', { class: 'num' }, String(n)))), kn.map(([k, n]) => el('li', {}, el('span', {}, `Kiến nghị: ${k}`), el('b', { class: 'num' }, String(n)))))),
       el('article', { class: 'card c4' }, el('h3', {}, 'Hoạt động mới'), el('p', { class: 'muted' }, 'Lần cập nhật phiếu và lượt hỗ trợ gần nhất.'),
         el('ul', { class: 'feed' }, feed.slice(0, 5).map((f) => el('li', {}, el('i', { class: 'dot', style: `background:${f.c}` }), el('div', {}, f.t, el('small', {}, ngay(f.luc))))))))));
