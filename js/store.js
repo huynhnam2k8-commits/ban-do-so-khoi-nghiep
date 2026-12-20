@@ -1,5 +1,10 @@
 // Kho dữ liệu: hồ sơ mô hình, lịch sử cập nhật (snapshot), nhật ký đồng hành.
-// Bản này lưu trên trình duyệt (localStorage). Cơ sở dữ liệu Supabase (sql/) dùng cho giai đoạn chạy thật.
+// Dữ liệu dùng chung trên Supabase (sql/04_supabase_chay_that.sql). Trang giữ một bản trong bộ nhớ để vẽ nhanh,
+// mỗi lần ghi gửi lên máy chủ; máy chủ kiểm tra quyền theo cấp và địa bàn (RLS), không tin vào trang.
+// Khóa công khai (publishable) được phép nằm trong trang; khóa quản trị (service) không bao giờ đưa vào đây.
+export const SB_URL = 'https://oennxebazuqkxjantokw.supabase.co';
+export const SB_KEY = 'sb_publishable_U8Q-9p7JjjmQMz3RDNQ2Uw_AT3i-us6';
+const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 
 export const KEY = 'ct_youth_startup_map_v2';
 
@@ -132,6 +137,7 @@ function nangCap(st) {
   const r = rng(55);
   const demXa = new Map();
   st.records.forEach((rec, i) => {
+    if (rec.rut_gon) { if (rec.luu_tru === undefined) rec.luu_tru = null; return; } // bản công khai từ máy chủ: không điền thêm
     const mau = !!rec.minh_hoa;
     const cuoi = rec.lich_su[rec.lich_su.length - 1].du_lieu;
     const thu = demXa.get(cuoi.xa_phuong) || 0; demXa.set(cuoi.xa_phuong, thu + 1);
@@ -170,50 +176,174 @@ function nangCap(st) {
   return st;
 }
 
+/* ---------- Kết nối máy chủ, đăng nhập ---------- */
+let sb = null, phien = null, taiKhoanCua = null, daCo = new Set(), chuMap = new Map(), loiGhi = () => {};
+export const chuCua = (id) => chuMap.get(id) || null;
+export const setClient = (c) => { sb = c; };   // dùng khi chạy thử tự động
+export const onError = (fn) => { loiGhi = fn; };
+export const taiKhoan = () => taiKhoanCua;
+export const phienDangNhap = () => phien;
+
 export async function init() {
-  const saved = localStorage.getItem(KEY);
-  if (saved) {
-    try {
-      state = JSON.parse(saved);
-      if (Array.isArray(state.records)) { if (state.v !== 5) { nangCap(state); save(); } else nangCap(state); return; }
-    } catch (e) { /* dữ liệu hỏng thì nạp lại mẫu */ }
+  if (!sb) {
+    const { createClient } = await import(SB_LIB);
+    sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   }
-  await reset(false);
+  state = { records: [], myId: null, tieu_diem: [], booking: [], media: { gioi_thieu: '', bai_hoc: {} }, v: 5 };
+  const { data } = await sb.auth.getSession();
+  phien = data && data.session ? data.session : null;
+  await napTaiKhoan();
+  await taiDuLieu();
+  sb.auth.onAuthStateChange((ev, ss) => {
+    if (ev === 'PASSWORD_RECOVERY') { phien = ss; doiMatKhauCho(); return; }
+    if (ev === 'TOKEN_REFRESHED') { phien = ss; }
+  });
+}
+let doiMatKhauCho = () => {};
+export const onPasswordRecovery = (fn) => { doiMatKhauCho = fn; };
+
+async function napTaiKhoan() {
+  taiKhoanCua = null;
+  if (!phien) return;
+  const uid = phien.user.id;
+  let { data } = await sb.from('tai_khoan').select('user_id, ten_dang_nhap, ho_ten, email, vai, xa').eq('user_id', uid).maybeSingle();
+  if (!data) {
+    // Lần đầu đăng nhập sau khi xác nhận email: tạo hồ sơ tài khoản từ thông tin lúc đăng ký
+    const md = phien.user.user_metadata || {};
+    if (md.ten_dang_nhap) {
+      const r = await sb.rpc('dang_ky_ho_so', { p_ten: md.ten_dang_nhap, p_ho_ten: md.ho_ten || '' });
+      if (!r.error) ({ data } = await sb.from('tai_khoan').select('user_id, ten_dang_nhap, ho_ten, email, vai, xa').eq('user_id', uid).maybeSingle());
+    }
+  }
+  taiKhoanCua = data || { user_id: uid, ten_dang_nhap: '', ho_ten: '', email: phien.user.email || '', vai: 'cho_cap', xa: [], thieu_ho_so: true };
 }
 
-export async function reset(notify = true) {
-  const raw = await fetch('data/du-lieu-minh-hoa.json').then((r) => r.json());
-  state = nangCap({ records: taoMau(raw), myId: null });
-  save();
-  if (notify) emit();
+function taoMauState(raw) { return nangCap({ records: taoMau(raw), myId: null }); }
+
+async function taiDuLieu() {
+  const [pub, ch] = await Promise.all([sb.rpc('ds_cong_khai'), sb.from('cau_hinh').select('khoa, doc')]);
+  let cong = pub.error ? [] : (pub.data || []);
+  if (!pub.error && cong.length === 0) {
+    // Cơ sở dữ liệu còn trống: nạp dữ liệu minh họa một lần (máy chủ tự từ chối nếu đã có dữ liệu)
+    try {
+      const raw = await fetch('data/du-lieu-minh-hoa.json').then((r) => r.json());
+      const m = taoMauState(raw);
+      const r = await sb.rpc('nap_du_lieu_mau', { p: { records: m.records, tieu_diem: m.tieu_diem, booking: m.booking } });
+      if (!r.error && String(r.data).startsWith('da_nap')) {
+        const lai = await sb.rpc('ds_cong_khai'); cong = lai.data || [];
+        const ch2 = await sb.from('cau_hinh').select('khoa, doc'); if (!ch2.error) ch.data = ch2.data;
+      }
+    } catch (e) { /* bỏ qua, trang vẫn chạy với dữ liệu đang có */ }
+  }
+  const theoId = new Map(cong.map((d) => [d.id, d]));
+  daCo = new Set(); chuMap = new Map();
+  let myId = null;
+  if (phien) {
+    const { data, error } = await sb.from('mo_hinh_ds').select('id, doc, chu');
+    if (!error) (data || []).forEach((r) => {
+      theoId.set(r.id, r.doc); daCo.add(r.id); if (r.chu) chuMap.set(r.id, r.chu);
+      if (r.chu === phien.user.id && !myId) myId = r.id;
+    });
+  }
+  const st = { records: [...theoId.values()], myId, tieu_diem: undefined, booking: [], media: undefined };
+  (ch.data || []).forEach((c) => { if (c.khoa === 'tieu_diem') st.tieu_diem = c.doc; if (c.khoa === 'media') st.media = c.doc; });
+  const laTp = taiKhoanCua && taiKhoanCua.vai === 'cbql_city';
+  if (laTp) {
+    const { data } = await sb.from('booking_qc').select('doc').order('tao_luc', { ascending: false });
+    st.booking = (data || []).map((x) => x.doc);
+  } else {
+    const { data } = await sb.rpc('qc_cong_khai');
+    st.booking = data || [];
+  }
+  if (!Array.isArray(st.tieu_diem)) st.tieu_diem = [];
+  state = nangCap(st);
+  state.records.sort((a, b) => String(a.tao_luc).localeCompare(String(b.tao_luc)));
+}
+export async function reload() { await napTaiKhoan(); await taiDuLieu(); emit(); }
+
+export async function dangNhap(email, matKhau) {
+  const { data, error } = await sb.auth.signInWithPassword({ email: String(email).trim(), password: matKhau });
+  if (error) return { error: /confirm/i.test(error.message) ? 'Email này chưa được xác nhận. Mở thư xác nhận trong hộp thư rồi đăng nhập lại.' : 'Sai email hoặc mật khẩu.' };
+  phien = data.session;
+  await reload();
+  return { ok: true };
+}
+const veTrang = () => location.origin + location.pathname;
+export async function dangKy({ email, matKhau, ten, hoTen }) {
+  const { data, error } = await sb.auth.signUp({ email: String(email).trim(), password: matKhau,
+    options: { emailRedirectTo: veTrang(), data: { ten_dang_nhap: String(ten).trim().toLowerCase(), ho_ten: String(hoTen).trim() } } });
+  if (error) return { error: /registered|exists/i.test(error.message) ? 'Email này đã có tài khoản. Hãy đăng nhập hoặc chọn Quên mật khẩu.' : /password/i.test(error.message) ? 'Mật khẩu chưa đủ mạnh (ít nhất 8 ký tự).' : 'Chưa đăng ký được: ' + error.message };
+  if (data.session) { phien = data.session; await reload(); return { ok: true, vao: true }; }
+  return { ok: true, xacNhan: true };
+}
+export async function quenMatKhau(email) {
+  const { error } = await sb.auth.resetPasswordForEmail(String(email).trim(), { redirectTo: veTrang() });
+  return error ? { error: 'Chưa gửi được thư, hãy thử lại sau ít phút.' } : { ok: true };
+}
+export async function datMatKhau(matKhau) {
+  const { error } = await sb.auth.updateUser({ password: matKhau });
+  return error ? { error: 'Chưa đổi được mật khẩu: ' + error.message } : { ok: true };
+}
+export async function dangXuat() {
+  await sb.auth.signOut();
+  phien = null; taiKhoanCua = null;
+  await taiDuLieu(); emit();
+}
+export async function dsTaiKhoan() {
+  const { data, error } = await sb.from('tai_khoan').select('user_id, ten_dang_nhap, ho_ten, email, vai, xa, tao_luc').order('tao_luc', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+export async function capQuyen(userId, vai, xa, hoSo) {
+  const { error } = await sb.rpc('cap_quyen', { p_user: userId, p_vai: vai, p_xa: xa || [], p_ho_so: hoSo || null });
+  if (error) throw new Error(error.message);
+  await taiDuLieu(); emit();
 }
 
-let baoDay = () => {};
-export const onQuota = (fn) => { baoDay = fn; };
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { baoDay(e); /* dữ liệu vẫn còn trong phiên này */ }
+/* ---------- Ghi lên máy chủ ---------- */
+function bao(err) { loiGhi(err && err.message ? err.message : String(err)); }
+async function taiLaiSauLoi(err) { bao(err); try { await taiDuLieu(); emit(); } catch (e) { /* */ } }
+function ghi(rec) {
+  if (rec.rut_gon) { bao(new Error('Hồ sơ này chỉ có bản công khai, không sửa được.')); return Promise.resolve(); }
+  const { _ghi, ...doc } = rec;
+  const moi = !daCo.has(rec.id);
+  const q = moi ? sb.from('mo_hinh_ds').insert({ id: rec.id, doc }) : sb.from('mo_hinh_ds').update({ doc }).eq('id', rec.id);
+  return q.select('id, doc, chu').then(({ data, error }) => {
+    if (error) return taiLaiSauLoi(error);
+    const r = data && data[0];
+    if (!r) return taiLaiSauLoi(new Error('Máy chủ không nhận thay đổi này (không có quyền).'));
+    daCo.add(r.id); if (r.chu) chuMap.set(r.id, r.chu); else chuMap.delete(r.id);
+    const cur = get(r.id);
+    if (cur) { Object.keys(cur).forEach((k) => delete cur[k]); Object.assign(cur, nangCap({ records: [r.doc] }).records[0]); }
+    if (phien && r.chu === phien.user.id) state.myId = r.id;
+    emit();
+  });
 }
+let hangGhi = Promise.resolve();
+const xepHang = (fn) => (hangGhi = hangGhi.then(fn, fn));
+export const choGhiXong = () => hangGhi;
+function save() { /* không còn lưu trên máy; giữ tên cho các hàm cũ */ }
 
 export const records = () => state.records;
 export const get = (id) => state.records.find((r) => r.id === id);
 export const latest = (rec) => rec.lich_su[rec.lich_su.length - 1].du_lieu;
 export const lastTime = (rec) => rec.lich_su[rec.lich_su.length - 1].luc;
 export const myId = () => state.myId;
-export function setMyId(id) { state.myId = id; save(); emit(); }
+export function setMyId(id) { state.myId = id; emit(); }
 
 export function addSnapshot(id, du_lieu, ghi_chu, nguoi = 'thanh_nien') {
   let rec = id && get(id);
   kiem(rec ? 'edit' : 'create', rec || null);
   const snap = { luc: new Date().toISOString(), nguoi, ghi_chu, du_lieu };
   if (!rec) {
-    rec = { id: 'tn-' + Date.now().toString(36), minh_hoa: false, tao_luc: snap.luc, xac_minh: 'cho_duyet', ghi_chu_duyet: '', lich_su: [snap], ho_tro: [], luot_xem: 0, luot_lien_he: 0, luu_tru: null, noi_bat: false };
+    rec = { id: 'tn-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), minh_hoa: false, tao_luc: snap.luc, xac_minh: 'cho_duyet', ghi_chu_duyet: '', lich_su: [snap], ho_tro: [], luot_xem: 0, luot_lien_he: 0, luu_tru: null, noi_bat: false, anh: [] };
     state.records.push(rec);
     state.myId = rec.id;
   } else {
     rec.lich_su.push(snap);
     if (rec.xac_minh === 'can_bo_sung') rec.xac_minh = 'cho_duyet';
   }
-  save(); emit();
+  xepHang(() => ghi(rec)); emit();
   return rec;
 }
 
@@ -221,7 +351,7 @@ export function addSupport(id, entry) {
   const rec = get(id);
   kiem('support', rec);
   rec.ho_tro.push({ luc: new Date().toISOString(), ...entry });
-  save(); emit();
+  xepHang(() => ghi(rec)); emit();
 }
 
 export function setVerify(id, status, note = '') {
@@ -229,7 +359,7 @@ export function setVerify(id, status, note = '') {
   kiem('approve', rec);
   rec.xac_minh = status;
   rec.ghi_chu_duyet = note;
-  save(); emit();
+  xepHang(() => ghi(rec)); emit();
 }
 
 /* ---------- Bỏ tiệm, khôi phục, xóa vĩnh viễn ---------- */
@@ -238,18 +368,18 @@ export function archive(id, ly_do, ghi_chu, nguoi) {
   kiem('archive', rec);
   rec.luu_tru = { luc: new Date().toISOString(), ly_do, ghi_chu: ghi_chu || '', nguoi: nguoi || '' };
   rec.noi_bat = false;
-  save(); emit();
+  xepHang(() => ghi(rec)); emit();
 }
 export function restore(id) {
   const rec = get(id);
   kiem('restore', rec);
   rec.luu_tru = null;
-  save(); emit();
+  xepHang(() => ghi(rec)); emit();
 }
 // Chỉ khôi phục ngay sau khi bỏ tiệm (nút Hoàn tác), cùng người vừa bỏ
 export function undoArchive(id) {
   const rec = get(id);
-  if (rec && rec.luu_tru) { rec.luu_tru = null; save(); emit(); }
+  if (rec && rec.luu_tru) { rec.luu_tru = null; xepHang(() => ghi(rec)); emit(); }
 }
 export function hardDelete(id) {
   const rec = get(id);
@@ -257,13 +387,17 @@ export function hardDelete(id) {
   (rec.anh || []).forEach((a) => xoaAnh(a.id));
   state.records = state.records.filter((r) => r.id !== id);
   if (state.myId === id) state.myId = null;
-  save(); emit();
+  xepHang(() => sb.from('mo_hinh_ds').delete().eq('id', id).select('id').then(({ data, error }) => {
+    if (error || !data || !data.length) return taiLaiSauLoi(error || new Error('Máy chủ chưa xóa hồ sơ này.'));
+    daCo.delete(id);
+  }));
+  emit();
 }
 export function setHighlight(id, on) {
   const rec = get(id);
   kiem('highlight', rec);
   rec.noi_bat = !!on;
-  save(); emit();
+  xepHang(() => ghi(rec)); emit();
 }
 
 /* ---------- Lượt xem, lượt bấm liên hệ (đã lọc trùng ở trang) ---------- */
@@ -271,35 +405,46 @@ export function bump(id, key) {
   const rec = get(id);
   if (!rec) return;
   rec[key] = (rec[key] || 0) + 1;
-  save(); // không vẽ lại trang chỉ vì tăng bộ đếm
+  sb.rpc('tang_luot', { p_id: id, p_loai: key }).then(() => {}, () => {});
 }
 
 /* ---------- Tiêu điểm nổi bật ---------- */
+const ghiCauHinh = (khoa, doc) => xepHang(() => sb.from('cau_hinh').upsert({ khoa, doc, cap_nhat: new Date().toISOString() })
+  .then(({ error }) => { if (error) return taiLaiSauLoi(error); }));
 export const tieuDiem = () => state.tieu_diem;
 export function saveTieuDiem(item) {
   kiem('highlight', null);
   const i = state.tieu_diem.findIndex((x) => x.id === item.id);
   if (i >= 0) state.tieu_diem[i] = { ...state.tieu_diem[i], ...item };
   else state.tieu_diem.unshift({ id: 'td-' + Date.now().toString(36), luc: new Date().toISOString(), an: false, ...item });
-  save(); emit();
+  ghiCauHinh('tieu_diem', state.tieu_diem); emit();
 }
 
 /* ---------- Booking quảng cáo ---------- */
 export const bookings = () => state.booking;
-export function addBooking(b) {
-  state.booking.unshift({ ...b, id: 'qc-' + Date.now().toString(36), trang_thai: 'cho_duyet', luc: new Date().toISOString(), xem: 0, bam: 0 });
-  save(); emit();
+export async function addBooking(b) {
+  const { data, error } = await sb.rpc('gui_booking', { p: b });
+  if (error) throw new Error(error.message);
+  if (taiKhoanCua && taiKhoanCua.vai === 'cbql_city') {
+    state.booking.unshift({ ...b, id: data, trang_thai: 'cho_duyet', luc: new Date().toISOString(), xem: 0, bam: 0 });
+    emit();
+  }
+  return data;
 }
 export function setBooking(id, trang_thai, ghi_chu = '') {
   kiem('ads', null);
   const b = state.booking.find((x) => x.id === id);
   if (!b) return;
   b.trang_thai = trang_thai; b.ghi_chu = ghi_chu; b.duyet_luc = new Date().toISOString();
-  save(); emit();
+  const doc = { ...b };
+  xepHang(() => sb.from('booking_qc').update({ doc }).eq('id', id).select('id').then(({ data, error }) => {
+    if (error || !data || !data.length) return taiLaiSauLoi(error || new Error('Máy chủ chưa nhận thay đổi Booking.'));
+  }));
+  emit();
 }
 export function bumpAd(id, key) {
   const b = state.booking.find((x) => x.id === id);
-  if (b) { b[key] = (b[key] || 0) + 1; save(); }
+  if (b) { b[key] = (b[key] || 0) + 1; sb.rpc('tang_qc', { p_id: id, p_loai: key }).then(() => {}, () => {}); }
 }
 
 /* ---------- Clip giới thiệu, clip hướng dẫn ---------- */
@@ -307,100 +452,45 @@ export const media = () => state.media;
 export function setMedia(m) {
   kiem('media', null);
   state.media = { ...state.media, ...m, bai_hoc: { ...state.media.bai_hoc, ...(m.bai_hoc || {}) } };
-  save(); emit();
+  ghiCauHinh('media', state.media); emit();
 }
 
 export function exportJSON() { return JSON.stringify(state, null, 1); }
-export function importJSON(text) {
-  const s = JSON.parse(text);
-  if (!Array.isArray(s.records)) throw new Error('Tệp không đúng định dạng');
-  state = nangCap(s); save(); emit();
-}
+export async function reset() { /* dữ liệu nằm trên máy chủ, không khôi phục từ trang */ }
+export const onQuota = () => {};
 
 /* ---------- Ảnh cơ sở ----------
-   Ảnh (đã nén) lưu riêng trong IndexedDB. Hồ sơ chỉ giữ danh sách mã ảnh ở rec.anh,
-   không chép ảnh vào các mốc lịch sử. Máy không dùng được IndexedDB thì lưu tạm vào
-   localStorage và báo khi hết dung lượng. */
-const PDB = 'ct_youth_photos', PST = 'anh', PLS = 'ct_photo_';
-const urls = new Map();
-let dbP = null;
-function moDb() {
-  if (!dbP) {
-    dbP = new Promise((res, rej) => {
-      if (typeof indexedDB === 'undefined') { rej(new Error('no-idb')); return; }
-      const q = indexedDB.open(PDB, 1);
-      q.onupgradeneeded = () => q.result.createObjectStore(PST, { keyPath: 'id' });
-      q.onsuccess = () => res(q.result);
-      q.onerror = () => rej(q.error);
-      q.onblocked = () => rej(new Error('blocked'));
-    });
-  }
-  return dbP;
+   Ảnh (đã nén ~75 KB) lưu trên Supabase Storage, thư mục 'anh'. Hồ sơ chỉ giữ danh sách đường dẫn ở rec.anh.
+   Ảnh của người đã đăng nhập nằm trong thư mục mang mã tài khoản; ảnh banner quảng cáo của khách nằm trong qc/. */
+const BUCKET = 'anh';
+const tmpUrl = new Map(); // ảnh vừa tải lên: hiện ngay bằng bản trên máy
+export async function loadPhotos() {}
+export async function putPhoto(blob, thuMuc) {
+  const ten = Date.now().toString(36) + Math.random().toString(36).slice(2, 7) + '.webp';
+  const dir = thuMuc === 'qc' ? 'qc' : phien ? phien.user.id : null;
+  if (!dir) throw new Error('Cần đăng nhập để tải ảnh lên.');
+  const path = `${dir}/${ten}`;
+  const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/webp', upsert: false });
+  if (error) throw new Error(/size|large/i.test(error.message) ? 'Ảnh quá lớn, hãy chọn ảnh khác.' : 'Chưa tải ảnh lên được, hãy thử lại.');
+  try { tmpUrl.set(path, URL.createObjectURL(blob)); } catch (e) { /* */ }
+  return path;
 }
-function giaoDich(mode, fn) {
-  return moDb().then((d) => new Promise((res, rej) => {
-    const t = d.transaction(PST, mode);
-    const r = fn(t.objectStore(PST));
-    t.oncomplete = () => res(r && r.result);
-    t.onerror = () => rej(t.error);
-    t.onabort = () => rej(t.error || new Error('abort'));
-  }));
+function xoaAnh(path) {
+  if (!path || !path.includes('/') || !phien) return;
+  sb.storage.from(BUCKET).remove([path]).then(() => {}, () => {});
 }
-const laHetCho = (e) => e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(e.message || ''));
-const loiHetCho = () => Object.assign(new Error('Bộ nhớ trình duyệt đã đầy. Hãy xóa bớt ảnh cũ hoặc xuất bản sao lưu.'), { code: 'quota' });
+export const photoUrl = (id) => (!id ? '' : tmpUrl.get(id) || (id.includes('/') ? `${SB_URL}/storage/v1/object/public/${BUCKET}/${id}` : ''));
+export const photos = (rec) => (rec && Array.isArray(rec.anh) ? rec.anh.filter((a) => photoUrl(a.id)) : []);
 
-export async function loadPhotos() {
-  try {
-    const all = await giaoDich('readonly', (s) => s.getAll());
-    (all || []).forEach((x) => { if (x && x.blob && !urls.has(x.id)) urls.set(x.id, URL.createObjectURL(x.blob)); });
-  } catch (e) { /* không có IndexedDB: dùng bản lưu dự phòng bên dưới */ }
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith(PLS)) urls.set(k.slice(PLS.length), localStorage.getItem(k));
-  }
-}
-
-export async function putPhoto(blob) {
-  const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  try {
-    await giaoDich('readwrite', (s) => s.put({ id, blob }));
-    urls.set(id, URL.createObjectURL(blob));
-  } catch (e) {
-    if (laHetCho(e)) throw loiHetCho();
-    const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
-    try { localStorage.setItem(PLS + id, data); } catch (e2) { throw laHetCho(e2) ? loiHetCho() : e2; }
-    urls.set(id, data);
-  }
-  return id;
-}
-
-async function xoaAnh(id) {
-  const u = urls.get(id);
-  if (u && u.startsWith('blob:')) URL.revokeObjectURL(u);
-  urls.delete(id);
-  localStorage.removeItem(PLS + id);
-  try { await giaoDich('readwrite', (s) => s.delete(id)); } catch (e) { /* bỏ qua */ }
-}
-
-export const photoUrl = (id) => urls.get(id) || '';
-export const photos = (rec) => (rec && Array.isArray(rec.anh) ? rec.anh.filter((a) => urls.has(a.id)) : []);
-
-// Thay danh sách ảnh của hồ sơ; ảnh bị bỏ ra được xóa khỏi máy
+// Thay danh sách ảnh của hồ sơ; ảnh bị bỏ ra được xóa khỏi máy chủ (nếu là ảnh mình tải lên)
 export function setPhotos(id, list) {
   const rec = get(id);
   if (!rec) return;
   kiem('edit', rec);
   const moi = new Set(list.map((a) => a.id));
-  (rec.anh || []).forEach((a) => { if (!moi.has(a.id)) xoaAnh(a.id); });
+  (rec.anh || []).forEach((a) => { if (!moi.has(a.id) && phien && a.id.startsWith(phien.user.id + '/')) xoaAnh(a.id); });
   rec.anh = list.map(({ id: i, chu_thich, luc, truoc, sau }) => ({ id: i, chu_thich: chu_thich || '', luc, truoc, sau }));
   rec.anh_luc = new Date().toISOString();
-  save(); emit();
+  xepHang(() => ghi(rec)); emit();
 }
-
-// Dọn ảnh không còn hồ sơ nào dùng (ví dụ ảnh của phiếu bỏ dở). giu: mã ảnh trong bản nháp.
-export async function gcPhotos(giu = []) {
-  const dung = new Set(giu);
-  state.records.forEach((r) => (r.anh || []).forEach((a) => dung.add(a.id)));
-  (state.booking || []).forEach((b) => b.anh && dung.add(b.anh));
-  [...urls.keys()].forEach((id) => { if (!dung.has(id)) xoaAnh(id); });
-}
+export async function gcPhotos() {}

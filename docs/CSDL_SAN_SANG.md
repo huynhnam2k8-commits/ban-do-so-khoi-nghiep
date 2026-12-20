@@ -1,6 +1,6 @@
 # Chuẩn bị cơ sở dữ liệu cho Thành Đoàn (mục 10)
 
-Bản hiện tại lưu dữ liệu trên từng trình duyệt (localStorage, ảnh trong IndexedDB). Để chạy thật cần Thành Đoàn hỗ trợ một máy chủ cơ sở dữ liệu (đề xuất Supabase, gói miễn phí đủ cho giai đoạn đầu).
+Từ vòng 6, trang đã chạy trên Supabase (dự án `ban-do-thanh-nien-khoi-nghiep`, Singapore, gói miễn phí): `sql/04_supabase_chay_that.sql` (bảng `mo_hinh_ds`, `tai_khoan`, `cau_hinh`, `booking_qc`, RLS, ảnh trong Storage) và `sql/05_nap_du_lieu_mau.sql`. Bảng bên dưới là phương án tách cột chi tiết (`sql/03_vong5.sql`) để Thành Đoàn cân nhắc khi cần báo cáo bằng SQL; chưa áp dụng.
 
 ## Thành Đoàn cần cung cấp
 1. Danh sách cán bộ được cấp tài khoản: họ tên, SĐT, cấp (CBQL Thành phố, CBQL Xã/Phường), địa bàn phụ trách.

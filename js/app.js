@@ -1,5 +1,5 @@
 // Bản đồ số Thanh niên khởi nghiệp Cần Thơ: 3 góc nhìn Cán bộ / Thanh niên / Công khai
-import * as S from './store.js?v=8';
+import * as S from './store.js?v=9';
 import { nenAnh, dungLuong, GIOI_HAN_KB } from './imageCompress.js?v=1';
 
 /* ---------- Tiện ích ---------- */
@@ -149,26 +149,20 @@ const GIAI_DOAN_I = (g) => (g === 'Tạm ngưng' ? -1 : S.GIAI_DOAN.indexOf(g));
 const MUC = { healthy: 'Ổn định', watch: 'Cần lưu ý', critical: 'Cảnh báo' };
 const hsBadge = (h) => el('span', { class: 'hs hs-' + h.level, title: MUC[h.level] }, `${h.score}/100`);
 
-/* ---------- Vai trò, phân cấp và đăng nhập dùng thử ----------
-   Mặc định ai mở trang cũng ở chế độ Công khai. Các vai trò khác phải đăng nhập.
-   Phân cấp: TP Cần Thơ → Xã/Phường → mô hình. Người xem không đăng nhập ở chế độ Công khai.
+/* ---------- Vai trò, phân cấp và đăng nhập ----------
+   Mặc định ai mở trang cũng ở chế độ Công khai. Các vai trò khác phải đăng nhập (Supabase Auth: email và mật khẩu
+   do chính người dùng đặt, trang không giữ mật khẩu nào).
+   Phân cấp: TP Cần Thơ → Xã/Phường → mô hình.
    Cấp 3 CBQL Thành phố thấy toàn bộ; cấp 2 CBQL Xã/Phường chỉ quản xã/phường được giao;
-   cấp 1 Thanh niên chỉ quản hồ sơ của mình.
-   Người cùng cấp không sửa được địa bàn của nhau.
-   Đây là đăng nhập DÙNG THỬ (tài khoản ghi sẵn, kiểm tra ngay trên trình duyệt), chưa phải bảo mật thật:
-   dữ liệu vẫn lưu trên từng máy. Khi chuyển dữ liệu lên máy chủ (Supabase) sẽ thay bằng đăng nhập thật. */
-const TK_THU = [
-  { tk: 'canbo', mk: 'canbo123', vai: 'cbql_city', ten: 'Trần Quản Lý' },
-  { tk: 'cbql.ninhkieu', mk: 'cbql123', vai: 'cbql_ward', ten: 'Nguyễn Văn A', xa: ['Phường Ninh Kiều'] },
-  { tk: 'cbql.cairang', mk: 'cbql123', vai: 'cbql_ward', ten: 'Lê Thị B', xa: ['Phường Cái Răng'] },
-  { tk: 'thanhnien', mk: 'thanhnien123', vai: 'youth', ten: 'Thanh niên (dùng thử)', ho_so: 'vd-01' },
-];
-const AUTH = 'ct_auth', YOUTH_LINK = 'ct_youth_link';
-localStorage.removeItem('ct_role'); // khóa cũ của nút chuyển góc nhìn, không dùng nữa
+   cấp 1 Thanh niên chỉ quản hồ sơ của mình. Tài khoản mới đăng ký được coi như Thanh niên (chờ cán bộ xác nhận).
+   Quyền ở đây chỉ để vẽ giao diện; máy chủ kiểm tra lại mọi lần ghi theo đúng các luật này. */
 let auth = null;
-try { const a = JSON.parse(localStorage.getItem(AUTH) || 'null'); auth = a && TK_THU.find((t) => t.tk === a.tk) || null; } catch (e) { auth = null; }
+function napAuth() {
+  const t = S.taiKhoan();
+  auth = t ? { tk: t.ten_dang_nhap || t.email, ten: t.ho_ten || t.ten_dang_nhap || t.email, email: t.email, vai: t.vai === 'cho_cap' ? 'youth' : t.vai, xa: t.xa || [], choCap: t.vai === 'cho_cap', uid: t.user_id } : null;
+}
 const params = new URLSearchParams(location.search);
-let role = auth ? auth.vai : 'public';
+let role = 'public';
 if (params.get('mode') === 'public') role = 'public';
 // Mức quyền nội bộ (giữ số cũ để các điều kiện >= 3 không đổi); số cấp hiển thị nằm ở CAP
 const RANK = { public: 0, youth: 1, cbql_ward: 3, cbql_city: 4 };
@@ -184,7 +178,7 @@ function phamVi() {
   if (!auth) return '';
   if (role === 'cbql_city') return 'toàn TP. Cần Thơ';
   if (role === 'cbql_ward') return ((auth && auth.xa) || []).map(xaNgan).join(', ');
-  if (role === 'youth') return 'hồ sơ của mình';
+  if (role === 'youth') return auth && auth.choCap ? 'hồ sơ của mình (chờ cán bộ xác nhận tài khoản)' : 'hồ sơ của mình';
   return '';
 }
 const scopeText = () => (rank() && auth ? `Cấp ${CAP[role]} • ${VAI_TEN[role]} • Phụ trách: ${phamVi()}` : '');
@@ -287,66 +281,118 @@ function doiVai(vaiMoi) {
   if (!navVisible().some((v) => v.id === location.hash.slice(1))) location.hash = 'tong-quan';
   rerender();
 }
-function dangNhap(tk, mk) {
-  const t = TK_THU.find((x) => x.tk === tk.trim().toLowerCase() && x.mk === mk);
-  if (!t) return false;
-  auth = t; localStorage.setItem(AUTH, JSON.stringify({ tk: t.tk }));
-  if (t.vai === 'youth') {
-    const id = localStorage.getItem(YOUTH_LINK) || t.ho_so;
-    S.setMyId(id && S.get(id) ? id : (S.get(t.ho_so) ? t.ho_so : null));
-  }
-  closeLogin();
-  doiVai(t.vai);
-  toast(`Đã đăng nhập ${VAI_TEN[t.vai]}: ${t.vai === 'youth' ? 'chỉ thấy hồ sơ của mình' : 'phụ trách ' + phamVi()}`);
-  return true;
+function apVaiTuTaiKhoan(baoTin) {
+  napAuth();
+  const moi = auth ? auth.vai : 'public';
+  doiVai(moi);
+  if (baoTin && auth) toast(`Đã đăng nhập ${VAI_TEN[moi]}: ${moi === 'youth' ? 'chỉ thấy hồ sơ của mình' : 'phụ trách ' + phamVi()}`);
 }
-function dangXuat() {
-  if (role === 'youth' && S.myId()) localStorage.setItem(YOUTH_LINK, S.myId());
-  role = 'public'; auth = null; localStorage.removeItem(AUTH);
-  S.setMyId(null);
+async function dangXuat() {
   closeLogin();
+  await S.dangXuat();
+  auth = null;
   doiVai('public');
   toast('Đã đăng xuất, trang trở về chế độ Công khai');
 }
-function openLogin() {
-  if (loginEl) return;
+function openLogin(manHinh) {
+  if (typeof manHinh !== 'string') manHinh = '';
+  if (loginEl) closeLogin();
   loginBack = document.activeElement;
-  const err = el('p', { class: 'err', role: 'alert', hidden: true }, 'Sai tài khoản hoặc mật khẩu.');
-  const tkIn = el('input', { class: 'input', id: 'lg-tk', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' });
-  const mkIn = el('input', { class: 'input', id: 'lg-mk', type: 'password', autocomplete: 'current-password' });
   const vai = (cls, ten, mo) => el('li', {}, el('span', { class: 'login-dot ' + cls, 'aria-hidden': 'true' }), el('div', {}, el('strong', {}, ten), el('span', {}, mo)));
   const giaiThich = el('ul', { class: 'role-list' },
     vai('public', 'Công khai (không cần đăng nhập)', 'Xem bản đồ, gian hàng, câu chuyện sản phẩm và thống kê đơn giản. Bấm "Liên hệ mua" để thấy SĐT công khai nếu chủ cơ sở cho phép.'),
     vai('youth', 'Cấp 1 · Thanh niên', 'Khai báo, sửa hoặc bỏ tiệm hồ sơ của chính mình, thêm ảnh và câu chuyện sản phẩm.'),
     vai('cbql_ward', 'Cấp 2 · CBQL Xã/Phường', 'Quản lý trong xã, phường được giao: duyệt hồ sơ, khôi phục từ kho lưu trữ, xóa vĩnh viễn, thống kê chi tiết.'),
-    vai('cbql_city', 'Cấp 3 · CBQL Thành phố', 'Toàn quyền: mọi địa bàn, Tiêu điểm nổi bật, duyệt Booking quảng cáo, gắn clip hướng dẫn.'));
+    vai('cbql_city', 'Cấp 3 · CBQL Thành phố', 'Toàn quyền: mọi địa bàn, Tiêu điểm nổi bật, duyệt Booking quảng cáo, gắn clip hướng dẫn, cấp quyền tài khoản.'));
+  const err = el('p', { class: 'err', role: 'alert', hidden: true });
+  const ok = el('p', { class: 'notice notice-blue', role: 'status', hidden: true });
+  const loi = (t) => { err.textContent = t; err.hidden = false; ok.hidden = true; };
+  const bao = (t) => { ok.textContent = t; ok.hidden = false; err.hidden = true; };
+  const o = (id, label, attrs) => [el('label', { class: 'field', for: id }, label), el('input', { class: 'input', id, ...attrs })];
+  const val = (id) => (loginEl.querySelector('#' + id) || {}).value || '';
+  const link = (t, m) => el('button', { type: 'button', class: 'btn-plain lg-link', onclick: () => openLogin(m) }, t);
+  const nut = (t, cls = 'btn btn-primary', type = 'submit') => el('button', { class: cls, type }, t);
+  const ban = (f) => async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.classList.add('busy'); }
+    try { await f(); } catch (x) { loi(x && x.message ? x.message : 'Có lỗi, hãy thử lại.'); }
+    if (b && b.isConnected) { b.disabled = false; b.classList.remove('busy'); }
+  };
   let body;
-  if (role !== 'public' && auth) {
+  const m = manHinh || (role !== 'public' && auth ? 'tai-khoan' : 'dang-nhap');
+  if (m === 'tai-khoan') {
     body = [el('h2', { id: 'lg-title' }, 'Tài khoản'),
       el('div', { class: 'login-who' }, el('span', { class: 'login-dot ' + role, 'aria-hidden': 'true' }),
-        el('div', {}, el('strong', {}, auth.ten), el('span', {}, `Tài khoản: ${auth.tk}`), el('span', {}, scopeText()))),
-      el('p', { class: 'notice notice-amber' }, 'Đây là đăng nhập dùng thử để xem thử các vai trò, chưa phải bảo mật thật.'),
+        el('div', {}, el('strong', {}, auth.ten), el('span', {}, `Tên đăng nhập: ${auth.tk}`), auth.email ? el('span', {}, `Email: ${auth.email}`) : null, el('span', {}, scopeText()))),
+      auth.choCap ? el('p', { class: 'notice notice-amber' }, 'Tài khoản đang chờ cán bộ quản lý cấp quyền. Trong lúc chờ, bạn vẫn khai báo được hồ sơ của mình; hồ sơ hiện công khai sau khi được duyệt.') : null,
       giaiThich,
       el('div', { class: 'login-act' },
+        link('Đổi mật khẩu', 'doi-mat-khau'),
         el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeLogin }, 'Đóng'),
         el('button', { class: 'btn btn-primary', type: 'button', onclick: dangXuat }, 'Đăng xuất'))];
+  } else if (m === 'dang-ky') {
+    body = [el('h2', { id: 'lg-title' }, 'Đăng ký tài khoản'),
+      el('p', { class: 'muted' }, 'Tự đặt mật khẩu của mình, không ai khác biết. Sau khi xác nhận email, cán bộ quản lý sẽ cấp quyền (Thanh niên, CBQL Xã/Phường hoặc CBQL Thành phố).'),
+      el('form', { class: 'login-form', onsubmit: ban(async () => {
+        const ten = val('dk-ten').trim().toLowerCase();
+        if (val('dk-hoten').trim().length < 2) return loi('Nhập họ tên.');
+        if (!/^[a-z0-9][a-z0-9._-]{2,40}$/.test(ten)) return loi('Tên đăng nhập chỉ gồm chữ thường không dấu, số, dấu chấm, gạch nối, ít nhất 3 ký tự.');
+        if (!/^\S+@\S+\.\S+$/.test(val('dk-email').trim())) return loi('Email chưa đúng.');
+        if (val('dk-mk').length < 8) return loi('Mật khẩu cần ít nhất 8 ký tự.');
+        if (val('dk-mk') !== val('dk-mk2')) return loi('Hai lần nhập mật khẩu chưa khớp.');
+        const r = await S.dangKy({ email: val('dk-email'), matKhau: val('dk-mk'), ten, hoTen: val('dk-hoten') });
+        if (r.error) return loi(r.error);
+        if (r.vao) { closeLogin(); apVaiTuTaiKhoan(true); return; }
+        loginEl.querySelector('form').replaceChildren(el('p', { class: 'notice notice-blue' }, `Đã gửi thư xác nhận tới ${val('dk-email') || 'email của bạn'}. Mở thư, bấm liên kết xác nhận, rồi quay lại trang này để đăng nhập.`),
+          el('div', { class: 'login-act' }, link('Về màn đăng nhập', 'dang-nhap')));
+      }) },
+        ...o('dk-hoten', 'Họ và tên', { autocomplete: 'name', maxlength: 120 }),
+        ...o('dk-ten', 'Tên đăng nhập (ví dụ thanhdoanct)', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: 41 }),
+        ...o('dk-email', 'Email', { type: 'email', autocomplete: 'email', autocapitalize: 'none' }),
+        ...o('dk-mk', 'Mật khẩu (ít nhất 8 ký tự)', { type: 'password', autocomplete: 'new-password', minlength: 8 }),
+        ...o('dk-mk2', 'Nhập lại mật khẩu', { type: 'password', autocomplete: 'new-password', minlength: 8 }),
+        err, ok,
+        el('div', { class: 'login-act' }, link('Đã có tài khoản', 'dang-nhap'), nut('Đăng ký')))];
+  } else if (m === 'quen') {
+    body = [el('h2', { id: 'lg-title' }, 'Quên mật khẩu'),
+      el('p', { class: 'muted' }, 'Nhập email đã đăng ký. Trang sẽ gửi thư có liên kết để bạn tự đặt mật khẩu mới.'),
+      el('form', { class: 'login-form', onsubmit: ban(async () => {
+        const r = await S.quenMatKhau(val('qm-email'));
+        if (r.error) return loi(r.error);
+        bao('Đã gửi thư. Mở thư, bấm liên kết, trang sẽ hiện ô đặt mật khẩu mới.');
+      }) },
+        ...o('qm-email', 'Email', { type: 'email', autocomplete: 'email', autocapitalize: 'none' }),
+        err, ok,
+        el('div', { class: 'login-act' }, link('Về màn đăng nhập', 'dang-nhap'), nut('Gửi thư')))];
+  } else if (m === 'doi-mat-khau') {
+    body = [el('h2', { id: 'lg-title' }, 'Đặt mật khẩu mới'),
+      el('form', { class: 'login-form', onsubmit: ban(async () => {
+        if (val('dm-mk').length < 8) return loi('Mật khẩu cần ít nhất 8 ký tự.');
+        if (val('dm-mk') !== val('dm-mk2')) return loi('Hai lần nhập mật khẩu chưa khớp.');
+        const r = await S.datMatKhau(val('dm-mk'));
+        if (r.error) return loi(r.error);
+        closeLogin(); toast('Đã đổi mật khẩu');
+      }) },
+        ...o('dm-mk', 'Mật khẩu mới (ít nhất 8 ký tự)', { type: 'password', autocomplete: 'new-password', minlength: 8 }),
+        ...o('dm-mk2', 'Nhập lại mật khẩu mới', { type: 'password', autocomplete: 'new-password', minlength: 8 }),
+        err, ok,
+        el('div', { class: 'login-act' }, el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeLogin }, 'Để sau'), nut('Lưu mật khẩu')))];
   } else {
-    const thu = (t) => el('button', { type: 'button', class: 'demo-acc', onclick: () => { tkIn.value = t.tk; mkIn.value = t.mk; err.hidden = true; } },
-      el('span', { class: 'login-dot ' + t.vai, 'aria-hidden': 'true' }), el('span', {}, el('strong', {}, `${VAI_TEN[t.vai]}${t.xa ? ' · ' + xaNgan(t.xa[0]) : ''}`), el('code', {}, `${t.tk} / ${t.mk}`)), el('em', {}, 'Điền sẵn'));
     body = [el('h2', { id: 'lg-title' }, 'Đăng nhập'),
       el('p', { class: 'muted' }, 'Không đăng nhập vẫn xem được bản đồ ở chế độ Công khai. Mỗi vai trò làm được những việc sau:'),
       giaiThich,
-      el('form', { class: 'login-form', onsubmit: (e) => { e.preventDefault(); if (!dangNhap(tkIn.value, mkIn.value)) { err.hidden = false; mkIn.select(); } } },
-        el('label', { class: 'field', for: 'lg-tk' }, 'Tài khoản'), tkIn,
-        el('label', { class: 'field', for: 'lg-mk' }, 'Mật khẩu'), mkIn,
-        err,
+      el('form', { class: 'login-form', onsubmit: ban(async () => {
+        const r = await S.dangNhap(val('lg-tk'), val('lg-mk'));
+        if (r.error) { loi(r.error); const mk = loginEl.querySelector('#lg-mk'); if (mk) mk.select(); return; }
+        closeLogin(); apVaiTuTaiKhoan(true);
+      }) },
+        ...o('lg-tk', 'Email', { type: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }),
+        ...o('lg-mk', 'Mật khẩu', { type: 'password', autocomplete: 'current-password' }),
+        err, ok,
         el('div', { class: 'login-act' },
           el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeLogin }, 'Để sau'),
-          el('button', { class: 'btn btn-primary', type: 'submit' }, 'Đăng nhập'))),
-      el('div', { class: 'notice notice-amber login-demo' },
-        el('strong', {}, 'Tài khoản dùng thử'),
-        el('p', {}, 'Đây là đăng nhập dùng thử để anh chị xem thử từng vai trò, chưa phải bảo mật thật. Tài khoản riêng cho từng người sẽ có khi dữ liệu được chuyển lên máy chủ.'),
-        el('div', { class: 'demo-grid' }, TK_THU.map(thu)))];
+          nut('Đăng nhập'))),
+      el('p', { class: 'lg-links' }, link('Chưa có tài khoản? Đăng ký', 'dang-ky'), link('Quên mật khẩu', 'quen'))];
   }
   loginEl = el('div', { class: 'login-wrap', onclick: (e) => { if (e.target === loginEl) closeLogin(); } },
     el('div', { class: 'login-card glass', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lg-title' },
@@ -355,7 +401,7 @@ function openLogin() {
   document.body.append(loginEl);
   document.body.classList.add('no-scroll');
   requestAnimationFrame(() => { if (loginEl) loginEl.classList.add('on'); });
-  const f = loginEl.querySelector('#lg-tk') || loginEl.querySelector('.login-act .btn-primary');
+  const f = loginEl.querySelector('input') || loginEl.querySelector('.login-act .btn-primary');
   if (f) setTimeout(() => f.focus(), 60);
 }
 function closeLogin() {
@@ -700,7 +746,7 @@ function photoPicker(o) {
   }
   function xoa(a) {
     const lam = () => { o.list.splice(o.list.indexOf(a), 1); o.onChange(o.list); if (box.isConnected) ve(); };
-    if (o.hoiXoa) askConfirm('Xóa ảnh này khỏi hồ sơ?', 'Ảnh sẽ bị gỡ khỏi hồ sơ trên máy này.', 'Xóa ảnh', true).then((ok) => { if (ok) lam(); });
+    if (o.hoiXoa) askConfirm('Xóa ảnh này khỏi hồ sơ?', 'Ảnh sẽ bị gỡ khỏi hồ sơ.', 'Xóa ảnh', true).then((ok) => { if (ok) lam(); });
     else lam();
   }
   function ve() {
@@ -1031,7 +1077,7 @@ function openBooking() {
     const anhBox = el('div', { class: 'qc-anh' });
     const veAnh = () => anhBox.replaceChildren(o.anh && S.photoUrl(o.anh) ? el('img', { src: S.photoUrl(o.anh), alt: 'Ảnh quảng cáo đã chọn' }) : el('span', { class: 'ph-hint' }, 'Chưa có ảnh (tùy chọn). Ảnh tự thu nhỏ còn khoảng 75 KB.'),
       el('label', { class: 'btn btn-ghost btn-sm ph-btn' }, el('span', { class: 'ico', html: ICON.img }), o.anh ? 'Đổi ảnh' : 'Chọn ảnh banner',
-        el('input', { class: 'ph-file', type: 'file', accept: 'image/*', tabindex: '-1', onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = await nenAnh(f); o.anh = await S.putPhoto(r.blob); veAnh(); } catch (x) { toast(x && x.message ? x.message : 'Không đọc được ảnh này.'); } } })));
+        el('input', { class: 'ph-file', type: 'file', accept: 'image/*', tabindex: '-1', onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = await nenAnh(f); o.anh = await S.putPhoto(r.blob, 'qc'); veAnh(); } catch (x) { toast(x && x.message ? x.message : 'Không đọc được ảnh này.'); } } })));
     veAnh();
     const seg = (key, opts) => el('div', { class: 'chips' }, opts.map(([v, t]) => { const b = el('button', { type: 'button', class: 'chip flt-chip' + (o[key] === v ? ' on' : ''), 'aria-pressed': String(o[key] === v) }, t); b.addEventListener('click', () => { o[key] = v; b.parentNode.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); }); return b; }));
     const f = (label, key, attrs = {}) => el('label', { class: 'field' }, label, el(attrs.tag || 'input', { class: 'input', value: o[key], ...attrs, tag: null, oninput: (e) => { o[key] = e.target.value; } }, attrs.tag ? o[key] : null));
@@ -1047,15 +1093,16 @@ function openBooking() {
       f('Liên kết (tùy chọn, https)', 'link', { type: 'url', placeholder: 'https://…' }),
       el('div', { class: 'field' }, 'Ảnh banner', anhBox),
       el('label', { class: 'consent' }, el('input', { type: 'checkbox', onchange: (e) => { dongY = e.target.checked; } }), el('span', {}, 'Nội dung đúng sự thật, không vi phạm pháp luật. Tôi đồng ý để cán bộ kiểm duyệt trước khi hiển thị.')),
-      el('p', { class: 'notice notice-amber' }, 'Bản dùng thử: phiếu đăng ký lưu trên máy này để CBQL Thành phố duyệt thử trong mục Điều hành. Khi dữ liệu chuyển lên máy chủ, phiếu sẽ gửi thẳng về Thành Đoàn.'),
+      el('p', { class: 'notice notice-blue' }, 'Phiếu đăng ký gửi thẳng về CBQL Thành phố để duyệt trong mục Điều hành. Quảng cáo chỉ hiện sau khi được duyệt.'),
       err,
       el('div', { class: 'login-act' }, el('button', { class: 'btn btn-ghost', type: 'button', onclick: close }, 'Hủy'),
         el('button', { class: 'btn btn-primary', type: 'button', onclick: () => {
           const loi = o.don_vi.trim().length < 3 ? 'Nhập tên đơn vị, cơ sở.' : !sdtHopLe(o.sdt) ? 'Số điện thoại chưa đúng.' : o.tieu_de.trim().length < 5 ? 'Nhập tiêu đề (ít nhất 5 ký tự).'
             : !o.bat_dau || o.bat_dau < new Date().toISOString().slice(0, 10) ? 'Chọn ngày bắt đầu từ hôm nay trở đi.' : o.link && !URL_OK(o.link) ? 'Liên kết phải bắt đầu bằng https://' : !dongY ? 'Đánh dấu ô xác nhận nội dung.' : '';
           if (loi) { err.textContent = loi; err.hidden = false; return; }
-          S.addBooking({ ...o, don_vi: o.don_vi.trim(), sdt: dinhDangSdt(o.sdt), tieu_de: o.tieu_de.trim(), mo_ta: o.mo_ta.trim(), goi: +o.goi });
-          close(); toast('Đã gửi đăng ký, đang chờ CBQL Thành phố duyệt');
+          S.addBooking({ ...o, don_vi: o.don_vi.trim(), sdt: dinhDangSdt(o.sdt), tieu_de: o.tieu_de.trim(), mo_ta: o.mo_ta.trim(), goi: +o.goi })
+            .then(() => { close(); toast('Đã gửi đăng ký, đang chờ CBQL Thành phố duyệt'); })
+            .catch((x) => { err.textContent = 'Chưa gửi được: ' + (x && x.message ? x.message : 'hãy thử lại.'); err.hidden = false; });
         } }, 'Gửi đăng ký'))];
   });
 }
@@ -1695,6 +1742,7 @@ function viewDieuHanh() {
   const qcCho = S.bookings().filter((b) => b.trang_thai === 'cho_duyet');
   const tabs = [['canh-bao', `Cảnh báo sớm (${warn.length})`]];
   if (rank() >= 3) tabs.push(['kiem-duyet', `Kiểm duyệt (${queue.length})`], ['kho', `Kho lưu trữ (${kho.length})`]);
+  if (rank() >= 3) tabs.push(['tai-khoan', 'Tài khoản']);
   if (rank() === 4) tabs.push(['tieu-diem', 'Tiêu điểm'], ['booking', `Booking QC (${qcCho.length})`], ['clip', 'Clip']);
   if (!tabs.some((t) => t[0] === dhTab)) dhTab = 'canh-bao';
   let body;
@@ -1778,11 +1826,57 @@ function viewDieuHanh() {
         if (thu('media', null, () => S.setMedia(o))) toast('Đã lưu liên kết clip');
       } }, 'Lưu')));
   }
+  if (dhTab === 'tai-khoan') body = viewTaiKhoan();
   return el('div', { class: 'view' },
     el('section', { class: 'page-head' }, el('div', { class: 'wrap' }, el('h1', {}, 'Điều hành'), el('p', {}, `Theo dõi mô hình cần đồng hành trong địa bàn phụ trách: ${phamVi()}.`),
       el('div', { class: 'seg seg-scroll', role: 'group', style: 'margin-top:16px' },
         tabs.map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(dhTab === k), onclick: () => { dhTab = k; rerender(); } }, t))))),
     el('section', { class: 'band', style: 'padding-top:20px' }, el('div', { class: 'wrap' }, body)));
+}
+// Tài khoản: người dùng tự đăng ký, CBQL cấp vai trò. Máy chủ kiểm tra lại quyền cấp (hàm cap_quyen).
+const VAI_CAP = { cho_cap: 'Chờ cấp quyền', youth: 'Thanh niên', cbql_ward: 'CBQL Xã/Phường', cbql_city: 'CBQL Thành phố' };
+let dsTK = null, dsTKLoi = '', tkLoc = 'cho_cap';
+function viewTaiKhoan() {
+  const card = el('article', { class: 'card' }, el('h3', {}, 'Tài khoản và quyền'),
+    el('p', { class: 'muted' }, role === 'cbql_city'
+      ? 'Người dùng tự đăng ký bằng email và mật khẩu của họ. Anh chị chọn vai trò, xã/phường phụ trách hoặc hồ sơ của thanh niên rồi bấm Lưu.'
+      : 'Anh chị cấp vai Thanh niên cho tài khoản mới đăng ký và gắn với hồ sơ trong xã, phường mình phụ trách.'));
+  if (dsTK === null) {
+    card.append(el('p', { class: 'muted' }, 'Đang tải danh sách tài khoản…'));
+    S.dsTaiKhoan().then((d) => { dsTK = d; dsTKLoi = ''; }, (e) => { dsTK = []; dsTKLoi = e.message || 'Chưa tải được'; }).then(() => { if (curView() === 'dieu-hanh' && dhTab === 'tai-khoan') rerender(true); });
+    return card;
+  }
+  if (dsTKLoi) card.append(el('p', { class: 'err' }, dsTKLoi));
+  const nhom = [['cho_cap', 'Chờ cấp quyền'], ['tat-ca', 'Tất cả']];
+  const ds = dsTK.filter((t) => t.user_id !== (auth && auth.uid) && (tkLoc === 'tat-ca' || t.vai === tkLoc));
+  card.append(el('div', { class: 'seg', role: 'group', style: 'margin:10px 0' }, nhom.map(([k, t]) =>
+    el('button', { type: 'button', 'aria-pressed': String(tkLoc === k), onclick: () => { tkLoc = k; rerender(true); } }, `${t} (${dsTK.filter((x) => x.user_id !== (auth && auth.uid) && (k === 'tat-ca' || x.vai === k)).length})`))));
+  if (!ds.length) { card.append(el('p', { class: 'notice notice-blue' }, tkLoc === 'cho_cap' ? 'Không có tài khoản nào đang chờ cấp quyền.' : 'Chưa có tài khoản nào khác.')); return card; }
+  const vaiDuoc = role === 'cbql_city' ? Object.keys(VAI_CAP) : ['cho_cap', 'youth'];
+  const hoSo = S.records().filter((r) => !r.rut_gon && inScope(r));
+  ds.forEach((t) => {
+    const o = { vai: t.vai, xa: (t.xa || [])[0] || '', ho_so: (S.records().find((r) => !r.rut_gon && S.chuCua(r.id) === t.user_id) || {}).id || '' };
+    const khu = el('div', { class: 'tk-khu' });
+    const ve = () => khu.replaceChildren(
+      o.vai === 'cbql_ward' ? el('label', { class: 'field' }, 'Xã, phường phụ trách',
+        el('select', { class: 'input', onchange: (e) => { o.xa = e.target.value; } }, el('option', { value: '' }, 'Chọn xã, phường'), wardList.map((w) => el('option', { value: w.ten, selected: w.ten === o.xa }, w.ten)))) : null,
+      o.vai === 'youth' ? el('label', { class: 'field' }, 'Gắn với hồ sơ (tùy chọn)',
+        el('select', { class: 'input', onchange: (e) => { o.ho_so = e.target.value; } }, el('option', { value: '' }, 'Chưa gắn, thanh niên tự khai báo'), hoSo.map((r) => el('option', { value: r.id, selected: r.id === o.ho_so }, `${S.latest(r).ten_mo_hinh} · ${xaNgan(S.latest(r).xa_phuong)}`)))) : null);
+    ve();
+    card.append(el('div', { class: 'warn-item tk-dong' },
+      el('div', {}, el('div', { class: 'chips' }, el('span', { class: 'chip ' + (t.vai === 'cho_cap' ? 'chip-amber' : '') }, VAI_CAP[t.vai]), el('strong', {}, t.ho_ten || t.ten_dang_nhap)),
+        el('p', {}, `${t.ten_dang_nhap}${t.email ? ' · ' + t.email : ''}${t.xa && t.xa.length ? ' · ' + t.xa.map(xaNgan).join(', ') : ''} · đăng ký ${ngay(t.tao_luc)}`),
+        el('label', { class: 'field' }, 'Vai trò', el('select', { class: 'input', onchange: (e) => { o.vai = e.target.value; ve(); } }, vaiDuoc.map((v) => el('option', { value: v, selected: v === o.vai }, VAI_CAP[v])))),
+        khu),
+      el('div', { class: 'acts' }, el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: async (e) => {
+        if (o.vai === 'cbql_ward' && !o.xa) { toast('Chọn xã, phường phụ trách'); return; }
+        if (o.vai === 'cbql_city' && !await askConfirm('Cấp quyền CBQL Thành phố?', `${t.ho_ten || t.ten_dang_nhap} sẽ có toàn quyền: mọi địa bàn, duyệt, xóa, cấp quyền tài khoản khác.`, 'Cấp quyền')) return;
+        e.target.disabled = true;
+        try { await S.capQuyen(t.user_id, o.vai, o.vai === 'cbql_ward' ? [o.xa] : [], o.vai === 'youth' ? o.ho_so : null); dsTK = null; toast(`Đã lưu quyền cho ${t.ho_ten || t.ten_dang_nhap}`); }
+        catch (x) { toast('Chưa lưu được: ' + x.message); e.target.disabled = false; }
+      } }, 'Lưu'))));
+  });
+  return card;
 }
 function suaTieuDiem(t) {
   const o = { loai: 'thong_bao', tieu_de: '', mo_ta: '', link: '', ...(t || {}) };
@@ -2044,15 +2138,19 @@ function rerender(keepFocus) {
 }
 
 async function boot() {
-  await S.init();
-  await S.loadPhotos();
-  try { const dr = JSON.parse(localStorage.getItem(DRAFT) || '{}'); S.gcPhotos((dr.anh || []).map((a) => a.id)); } catch (e) { /* bản nháp hỏng: bỏ qua */ }
-  S.onQuota(() => toast('Bộ nhớ trình duyệt đã đầy nên chưa lưu được. Hãy xóa bớt ảnh cũ hoặc xuất bản sao lưu.'));
+  localStorage.removeItem('ct_auth'); localStorage.removeItem('ct_youth_link'); // khóa của bản đăng nhập dùng thử cũ
+  S.onError((m) => toast('Chưa lưu được lên máy chủ: ' + m));
+  S.onPasswordRecovery(() => openLogin('doi-mat-khau'));
+  try { await S.init(); } catch (e) {
+    $('#noi-dung').replaceChildren(el('section', { class: 'band' }, el('div', { class: 'wrap' }, el('p', { class: 'notice notice-amber' }, 'Chưa kết nối được máy chủ dữ liệu. Hãy kiểm tra mạng rồi tải lại trang.'))));
+    return;
+  }
+  napAuth();
+  if (auth && params.get('mode') !== 'public') role = auth.vai;
+  mauTheo = isManager() ? 'suc_khoe' : 'linh_vuc';
   wardList = await fetch('data/xa-phuong.json').then((r) => r.json()).catch(() => []);
-  // Hồ sơ của tài khoản Thanh niên dùng thử: giữ liên kết khi tải lại trang
-  if (role === 'youth' && !S.myId()) { const id = localStorage.getItem(YOUTH_LINK) || auth.ho_so; if (S.get(id)) S.setMyId(id); }
   S.onChange(() => rerender());
-  $('#btn-login').addEventListener('click', openLogin);
+  $('#btn-login').addEventListener('click', () => openLogin());
   const bq = $('#btn-booking'); if (bq) bq.addEventListener('click', openBooking);
   // Mở liên kết tới mục cần đăng nhập (Khai báo, Điều hành) khi chưa đăng nhập: hiện màn đăng nhập
   const canDangNhap = () => { const h = location.hash.slice(1); if (role === 'public' && VIEWS.some((v) => v.id === h && v.min)) openLogin(); };
@@ -2073,16 +2171,9 @@ async function boot() {
   menu.addEventListener('click', async (e) => {
     const act = e.target.dataset.act; if (!act) return;
     menu.hidden = true;
-    if (act === 'reset' && await askConfirm('Khôi phục dữ liệu mẫu?', 'Các phiếu đã nhập trên máy này sẽ bị xóa và thay bằng dữ liệu minh họa.', 'Khôi phục', true)) { await S.reset(); toast('Đã khôi phục dữ liệu mẫu'); }
     if (act === 'export') { const a = el('a', { href: URL.createObjectURL(new Blob([S.exportJSON()], { type: 'application/json' })), download: 'sao-luu-ban-do-khoi-nghiep.json' }); document.body.append(a); a.click(); a.remove(); }
-    if (act === 'import') $('#file-import').click();
   });
-  $('#file-import').addEventListener('change', async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    try { S.importJSON(await f.text()); toast('Đã nhập bản sao lưu'); } catch (err) { toast('Tệp không hợp lệ'); }
-    e.target.value = '';
-  });
-  const net = () => { $('#net-state').textContent = navigator.onLine ? 'Đang trực tuyến · dữ liệu lưu trên máy này' : 'Ngoại tuyến · vẫn lưu trên máy này'; };
+  const net = () => { $('#net-state').textContent = navigator.onLine ? 'Đang trực tuyến · dữ liệu dùng chung trên máy chủ' : 'Ngoại tuyến · chưa lưu được thay đổi'; };
   window.addEventListener('online', net); window.addEventListener('offline', net); net();
 
   rerender();

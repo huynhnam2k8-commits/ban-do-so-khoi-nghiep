@@ -763,3 +763,12 @@ body.no-scroll { overflow: hidden; }
   .td-photo figcaption { font-size: 13px; padding: 22px 12px 10px; }
 }
 .cinema-photo:not([hidden]) ~ .cinema-art, .cp-photo:not([hidden]) ~ .cp-art { display: none; }
+
+/* Vòng 6: đăng nhập thật, tài khoản */
+.lg-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 14px; }
+.lg-link { background: none; border: 0; padding: 6px 0; color: var(--brand-blue); font: inherit; font-weight: 600; cursor: pointer; }
+.lg-link:hover { text-decoration: underline; }
+.login-act .lg-link { margin-right: auto; }
+.btn.busy { opacity: .6; pointer-events: none; }
+.tk-dong .field { margin-top: 8px; max-width: 420px; }
+.tk-dong select.input { width: 100%; }
