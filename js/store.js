@@ -196,7 +196,7 @@ export async function init() {
   await taiDuLieu();
   sb.auth.onAuthStateChange((ev, ss) => {
     if (ev === 'PASSWORD_RECOVERY') { phien = ss; doiMatKhauCho(); return; }
-    if (ev === 'TOKEN_REFRESHED') { phien = ss; }
+    if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED') { phien = ss; }
   });
 }
 let doiMatKhauCho = () => {};
@@ -214,6 +214,11 @@ async function napTaiKhoan() {
       const r = await sb.rpc('dang_ky_ho_so', { p_ten: md.ten_dang_nhap, p_ho_ten: md.ho_ten || '' });
       if (!r.error) ({ data } = await sb.from('tai_khoan').select('user_id, ten_dang_nhap, ho_ten, email, vai, xa').eq('user_id', uid).maybeSingle());
     }
+  }
+  if (data && phien.user.email && data.email !== phien.user.email) {
+    // Người dùng vừa gắn hoặc đổi email: cập nhật bảng tài khoản cho khớp
+    const r = await sb.rpc('dong_bo_email');
+    if (!r.error) data = { ...data, email: phien.user.email };
   }
   taiKhoanCua = data || { user_id: uid, ten_dang_nhap: '', ho_ten: '', email: phien.user.email || '', vai: 'cho_cap', xa: [], thieu_ho_so: true };
 }
@@ -269,7 +274,18 @@ export const emailNoiBo = (ten) => String(ten).trim().toLowerCase() + '@' + MIEN
 export const laEmailNoiBo = (e) => !!e && String(e).toLowerCase().endsWith('@' + MIEN_NOI_BO);
 const veEmail = (tk) => { const t = String(tk || '').trim(); return t.includes('@') ? t : emailNoiBo(t); };
 export async function dangNhap(tk, matKhau) {
-  const { data, error } = await sb.auth.signInWithPassword({ email: veEmail(tk), password: matKhau });
+  const t = String(tk || '').trim();
+  let { data, error } = await sb.auth.signInWithPassword({ email: veEmail(t), password: matKhau });
+  if (error && !t.includes('@') && !/confirm/i.test(error.message)) {
+    // Tài khoản đã gắn email thật: máy chủ tra email theo tên đăng nhập rồi đăng nhập giúp
+    try {
+      const r = await sb.functions.invoke('dang-nhap', { body: { ten: t.toLowerCase(), mat_khau: matKhau } });
+      if (!r.error && r.data && r.data.access_token) {
+        const s = await sb.auth.setSession({ access_token: r.data.access_token, refresh_token: r.data.refresh_token });
+        if (!s.error && s.data && s.data.session) { data = s.data; error = null; }
+      }
+    } catch (e) { /* giữ lỗi ban đầu */ }
+  }
   if (error) return { error: /confirm/i.test(error.message) ? 'Tài khoản này chưa được kích hoạt. Hãy báo cán bộ quản lý.' : 'Sai tên đăng nhập hoặc mật khẩu.' };
   phien = data.session;
   await reload();
@@ -286,8 +302,22 @@ export async function dangKy({ matKhau, ten, hoTen }) {
   return { error: 'Chưa tạo được tài khoản: tên đăng nhập này có thể đã có người dùng, hoặc máy chủ chưa tắt bước xác nhận email. Hãy báo quản trị viên.' };
 }
 export async function quenMatKhau(email) {
-  const { error } = await sb.auth.resetPasswordForEmail(String(email).trim(), { redirectTo: veTrang() });
+  const e = String(email).trim();
+  if (!/^\S+@\S+\.\S+$/.test(e) || laEmailNoiBo(e)) return { error: 'Nhập đúng email đã gắn với tài khoản.' };
+  const { error } = await sb.auth.resetPasswordForEmail(e, { redirectTo: veTrang() });
   return error ? { error: 'Chưa gửi được thư, hãy thử lại sau ít phút.' } : { ok: true };
+}
+// Gắn hoặc đổi email thật cho tài khoản đang đăng nhập (mục Tài khoản).
+export const emailHienTai = () => (phien && phien.user && !laEmailNoiBo(phien.user.email) ? phien.user.email : '');
+export const emailChoXacNhan = () => (phien && phien.user && phien.user.new_email) || '';
+export async function ganEmail(email) {
+  const e = String(email).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || laEmailNoiBo(e)) return { error: 'Email chưa đúng.' };
+  const { data, error } = await sb.auth.updateUser({ email: e }, { emailRedirectTo: veTrang() });
+  if (error) return { error: /registered|exists|already/i.test(error.message) ? 'Email này đã gắn với một tài khoản khác.' : /rate|limit/i.test(error.message) ? 'Đã gửi quá nhiều thư, hãy thử lại sau ít phút.' : 'Chưa gắn được email: ' + error.message };
+  if (data && data.user) phien = { ...phien, user: data.user };
+  if (data && data.user && String(data.user.email).toLowerCase() === e) { await reload(); return { ok: true, xong: true }; }
+  return { ok: true, choXacNhan: true };
 }
 export async function datMatKhau(matKhau) {
   const { error } = await sb.auth.updateUser({ password: matKhau });

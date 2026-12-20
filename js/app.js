@@ -1,5 +1,5 @@
 // Bản đồ số Thanh niên khởi nghiệp Cần Thơ: 3 góc nhìn Cán bộ / Thanh niên / Công khai
-import * as S from './store.js?v=10';
+import * as S from './store.js?v=11';
 import { nenAnh, dungLuong, GIOI_HAN_KB } from './imageCompress.js?v=1';
 
 /* ---------- Tiện ích ---------- */
@@ -323,16 +323,18 @@ function openLogin(manHinh) {
   if (m === 'tai-khoan') {
     body = [el('h2', { id: 'lg-title' }, 'Tài khoản'),
       el('div', { class: 'login-who' }, el('span', { class: 'login-dot ' + role, 'aria-hidden': 'true' }),
-        el('div', {}, el('strong', {}, auth.ten), el('span', {}, `Tên đăng nhập: ${auth.tk}`), auth.email ? el('span', {}, `Email: ${auth.email}`) : null, el('span', {}, scopeText()))),
+        el('div', {}, el('strong', {}, auth.ten), el('span', {}, `Tên đăng nhập: ${auth.tk}`), el('span', {}, S.emailHienTai() ? `Email: ${S.emailHienTai()}` : 'Chưa gắn email'), el('span', {}, scopeText()))),
+      S.emailChoXacNhan() ? el('p', { class: 'notice notice-blue' }, `Đang chờ xác nhận email ${S.emailChoXacNhan()}. Mở thư trong hộp thư đó và bấm liên kết xác nhận.`) : null,
       auth.choCap ? el('p', { class: 'notice notice-amber' }, 'Tài khoản đang chờ cán bộ quản lý cấp quyền. Trong lúc chờ, bạn vẫn khai báo được hồ sơ của mình; hồ sơ hiện công khai sau khi được duyệt.') : null,
       giaiThich,
       el('div', { class: 'login-act' },
+        link(S.emailHienTai() ? 'Đổi email' : 'Gắn email', 'gan-email'),
         link('Đổi mật khẩu', 'doi-mat-khau'),
         el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeLogin }, 'Đóng'),
         el('button', { class: 'btn btn-primary', type: 'button', onclick: dangXuat }, 'Đăng xuất'))];
   } else if (m === 'dang-ky') {
     body = [el('h2', { id: 'lg-title' }, 'Đăng ký tài khoản'),
-      el('p', { class: 'muted' }, 'Chỉ cần tên đăng nhập và mật khẩu tự đặt, không cần email. Sau khi đăng ký, cán bộ quản lý sẽ cấp quyền (Thanh niên, CBQL Xã/Phường hoặc CBQL Thành phố). Hãy ghi nhớ mật khẩu: trang không có chức năng lấy lại mật khẩu qua email.'),
+      el('p', { class: 'muted' }, 'Chỉ cần tên đăng nhập và mật khẩu tự đặt, không cần email. Sau khi đăng ký, cán bộ quản lý sẽ cấp quyền (Thanh niên, CBQL Xã/Phường hoặc CBQL Thành phố). Sau khi đăng nhập, bạn có thể gắn email trong mục Tài khoản để tự lấy lại mật khẩu khi quên.'),
       el('form', { class: 'login-form', onsubmit: ban(async () => {
         const ten = val('dk-ten').trim().toLowerCase();
         if (val('dk-hoten').trim().length < 2) return loi('Nhập họ tên.');
@@ -349,9 +351,23 @@ function openLogin(manHinh) {
         ...o('dk-mk2', 'Nhập lại mật khẩu', { type: 'password', autocomplete: 'new-password', minlength: 8 }),
         err, ok,
         el('div', { class: 'login-act' }, link('Đã có tài khoản', 'dang-nhap'), nut('Đăng ký')))];
+  } else if (m === 'gan-email') {
+    body = [el('h2', { id: 'lg-title' }, S.emailHienTai() ? 'Đổi email' : 'Gắn email'),
+      el('p', { class: 'muted' }, 'Gắn email thật để tự lấy lại mật khẩu khi quên. Sau khi gắn, bạn vẫn đăng nhập bằng tên đăng nhập như cũ (hoặc bằng email).'),
+      S.emailHienTai() ? el('p', { class: 'muted' }, `Email hiện tại: ${S.emailHienTai()}`) : null,
+      el('form', { class: 'login-form', onsubmit: ban(async () => {
+        const r = await S.ganEmail(val('ge-email'));
+        if (r.error) return loi(r.error);
+        if (r.xong) { closeLogin(); toast('Đã gắn email'); return; }
+        loginEl.querySelector('form').replaceChildren(el('p', { class: 'notice notice-blue' }, `Đã gửi thư xác nhận tới ${val('ge-email').trim()}. Mở thư, bấm liên kết xác nhận là email được gắn vào tài khoản.`),
+          el('div', { class: 'login-act' }, el('button', { class: 'btn btn-primary', type: 'button', onclick: closeLogin }, 'Đóng')));
+      }) },
+        ...o('ge-email', 'Email', { type: 'email', autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false' }),
+        err, ok,
+        el('div', { class: 'login-act' }, link('Quay lại', 'tai-khoan'), nut('Lưu email')))];
   } else if (m === 'quen') {
     body = [el('h2', { id: 'lg-title' }, 'Quên mật khẩu'),
-      el('p', { class: 'muted' }, 'Nhập email đã đăng ký. Trang sẽ gửi thư có liên kết để bạn tự đặt mật khẩu mới.'),
+      el('p', { class: 'muted' }, 'Chỉ dùng được khi tài khoản đã gắn email (trong mục Tài khoản). Nhập email đó, trang sẽ gửi thư có liên kết để bạn tự đặt mật khẩu mới. Tài khoản chưa gắn email thì hãy báo cán bộ quản lý.'),
       el('form', { class: 'login-form', onsubmit: ban(async () => {
         const r = await S.quenMatKhau(val('qm-email'));
         if (r.error) return loi(r.error);
@@ -382,14 +398,13 @@ function openLogin(manHinh) {
         if (r.error) { loi(r.error); const mk = loginEl.querySelector('#lg-mk'); if (mk) mk.select(); return; }
         closeLogin(); apVaiTuTaiKhoan(true);
       }) },
-        ...o('lg-tk', 'Tên đăng nhập', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }),
+        ...o('lg-tk', 'Tên đăng nhập (hoặc email đã gắn)', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }),
         ...o('lg-mk', 'Mật khẩu', { type: 'password', autocomplete: 'current-password' }),
         err, ok,
         el('div', { class: 'login-act' },
           el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeLogin }, 'Để sau'),
           nut('Đăng nhập'))),
-      el('p', { class: 'lg-links' }, link('Chưa có tài khoản? Đăng ký', 'dang-ky')),
-      el('p', { class: 'muted lg-quen' }, 'Quên mật khẩu? Hãy báo cán bộ quản lý.')];
+      el('p', { class: 'lg-links' }, link('Chưa có tài khoản? Đăng ký', 'dang-ky'), link('Quên mật khẩu', 'quen'))];
   }
   loginEl = el('div', { class: 'login-wrap', onclick: (e) => { if (e.target === loginEl) closeLogin(); } },
     el('div', { class: 'login-card glass', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lg-title' },
