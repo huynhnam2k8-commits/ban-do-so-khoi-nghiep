@@ -1,5 +1,5 @@
 // Bản đồ số Thanh niên khởi nghiệp Cần Thơ: 3 góc nhìn Cán bộ / Thanh niên / Công khai
-import * as S from './store.js?v=9';
+import * as S from './store.js?v=10';
 import { nenAnh, dungLuong, GIOI_HAN_KB } from './imageCompress.js?v=1';
 
 /* ---------- Tiện ích ---------- */
@@ -150,7 +150,7 @@ const MUC = { healthy: 'Ổn định', watch: 'Cần lưu ý', critical: 'Cảnh
 const hsBadge = (h) => el('span', { class: 'hs hs-' + h.level, title: MUC[h.level] }, `${h.score}/100`);
 
 /* ---------- Vai trò, phân cấp và đăng nhập ----------
-   Mặc định ai mở trang cũng ở chế độ Công khai. Các vai trò khác phải đăng nhập (Supabase Auth: email và mật khẩu
+   Mặc định ai mở trang cũng ở chế độ Công khai. Các vai trò khác phải đăng nhập (Supabase Auth: tên đăng nhập và mật khẩu
    do chính người dùng đặt, trang không giữ mật khẩu nào).
    Phân cấp: TP Cần Thơ → Xã/Phường → mô hình.
    Cấp 3 CBQL Thành phố thấy toàn bộ; cấp 2 CBQL Xã/Phường chỉ quản xã/phường được giao;
@@ -159,7 +159,7 @@ const hsBadge = (h) => el('span', { class: 'hs hs-' + h.level, title: MUC[h.leve
 let auth = null;
 function napAuth() {
   const t = S.taiKhoan();
-  auth = t ? { tk: t.ten_dang_nhap || t.email, ten: t.ho_ten || t.ten_dang_nhap || t.email, email: t.email, vai: t.vai === 'cho_cap' ? 'youth' : t.vai, xa: t.xa || [], choCap: t.vai === 'cho_cap', uid: t.user_id } : null;
+  auth = t ? { tk: t.ten_dang_nhap || t.email, ten: t.ho_ten || t.ten_dang_nhap || t.email, email: S.laEmailNoiBo(t.email) ? '' : t.email, vai: t.vai === 'cho_cap' ? 'youth' : t.vai, xa: t.xa || [], choCap: t.vai === 'cho_cap', uid: t.user_id } : null;
 }
 const params = new URLSearchParams(location.search);
 let role = 'public';
@@ -332,23 +332,19 @@ function openLogin(manHinh) {
         el('button', { class: 'btn btn-primary', type: 'button', onclick: dangXuat }, 'Đăng xuất'))];
   } else if (m === 'dang-ky') {
     body = [el('h2', { id: 'lg-title' }, 'Đăng ký tài khoản'),
-      el('p', { class: 'muted' }, 'Tự đặt mật khẩu của mình, không ai khác biết. Sau khi xác nhận email, cán bộ quản lý sẽ cấp quyền (Thanh niên, CBQL Xã/Phường hoặc CBQL Thành phố).'),
+      el('p', { class: 'muted' }, 'Chỉ cần tên đăng nhập và mật khẩu tự đặt, không cần email. Sau khi đăng ký, cán bộ quản lý sẽ cấp quyền (Thanh niên, CBQL Xã/Phường hoặc CBQL Thành phố). Hãy ghi nhớ mật khẩu: trang không có chức năng lấy lại mật khẩu qua email.'),
       el('form', { class: 'login-form', onsubmit: ban(async () => {
         const ten = val('dk-ten').trim().toLowerCase();
         if (val('dk-hoten').trim().length < 2) return loi('Nhập họ tên.');
         if (!/^[a-z0-9][a-z0-9._-]{2,40}$/.test(ten)) return loi('Tên đăng nhập chỉ gồm chữ thường không dấu, số, dấu chấm, gạch nối, ít nhất 3 ký tự.');
-        if (!/^\S+@\S+\.\S+$/.test(val('dk-email').trim())) return loi('Email chưa đúng.');
         if (val('dk-mk').length < 8) return loi('Mật khẩu cần ít nhất 8 ký tự.');
         if (val('dk-mk') !== val('dk-mk2')) return loi('Hai lần nhập mật khẩu chưa khớp.');
-        const r = await S.dangKy({ email: val('dk-email'), matKhau: val('dk-mk'), ten, hoTen: val('dk-hoten') });
+        const r = await S.dangKy({ matKhau: val('dk-mk'), ten, hoTen: val('dk-hoten') });
         if (r.error) return loi(r.error);
-        if (r.vao) { closeLogin(); apVaiTuTaiKhoan(true); return; }
-        loginEl.querySelector('form').replaceChildren(el('p', { class: 'notice notice-blue' }, `Đã gửi thư xác nhận tới ${val('dk-email') || 'email của bạn'}. Mở thư, bấm liên kết xác nhận, rồi quay lại trang này để đăng nhập.`),
-          el('div', { class: 'login-act' }, link('Về màn đăng nhập', 'dang-nhap')));
+        closeLogin(); apVaiTuTaiKhoan(true); toast('Đã tạo tài khoản, đang chờ cấp quyền');
       }) },
         ...o('dk-hoten', 'Họ và tên', { autocomplete: 'name', maxlength: 120 }),
         ...o('dk-ten', 'Tên đăng nhập (ví dụ thanhdoanct)', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: 41 }),
-        ...o('dk-email', 'Email', { type: 'email', autocomplete: 'email', autocapitalize: 'none' }),
         ...o('dk-mk', 'Mật khẩu (ít nhất 8 ký tự)', { type: 'password', autocomplete: 'new-password', minlength: 8 }),
         ...o('dk-mk2', 'Nhập lại mật khẩu', { type: 'password', autocomplete: 'new-password', minlength: 8 }),
         err, ok,
@@ -386,13 +382,14 @@ function openLogin(manHinh) {
         if (r.error) { loi(r.error); const mk = loginEl.querySelector('#lg-mk'); if (mk) mk.select(); return; }
         closeLogin(); apVaiTuTaiKhoan(true);
       }) },
-        ...o('lg-tk', 'Email', { type: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }),
+        ...o('lg-tk', 'Tên đăng nhập', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }),
         ...o('lg-mk', 'Mật khẩu', { type: 'password', autocomplete: 'current-password' }),
         err, ok,
         el('div', { class: 'login-act' },
           el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeLogin }, 'Để sau'),
           nut('Đăng nhập'))),
-      el('p', { class: 'lg-links' }, link('Chưa có tài khoản? Đăng ký', 'dang-ky'), link('Quên mật khẩu', 'quen'))];
+      el('p', { class: 'lg-links' }, link('Chưa có tài khoản? Đăng ký', 'dang-ky')),
+      el('p', { class: 'muted lg-quen' }, 'Quên mật khẩu? Hãy báo cán bộ quản lý.')];
   }
   loginEl = el('div', { class: 'login-wrap', onclick: (e) => { if (e.target === loginEl) closeLogin(); } },
     el('div', { class: 'login-card glass', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lg-title' },
@@ -1839,7 +1836,7 @@ let dsTK = null, dsTKLoi = '', tkLoc = 'cho_cap';
 function viewTaiKhoan() {
   const card = el('article', { class: 'card' }, el('h3', {}, 'Tài khoản và quyền'),
     el('p', { class: 'muted' }, role === 'cbql_city'
-      ? 'Người dùng tự đăng ký bằng email và mật khẩu của họ. Anh chị chọn vai trò, xã/phường phụ trách hoặc hồ sơ của thanh niên rồi bấm Lưu.'
+      ? 'Người dùng tự đăng ký bằng tên đăng nhập và mật khẩu của họ. Anh chị chọn vai trò, xã/phường phụ trách hoặc hồ sơ của thanh niên rồi bấm Lưu.'
       : 'Anh chị cấp vai Thanh niên cho tài khoản mới đăng ký và gắn với hồ sơ trong xã, phường mình phụ trách.'));
   if (dsTK === null) {
     card.append(el('p', { class: 'muted' }, 'Đang tải danh sách tài khoản…'));
@@ -1865,7 +1862,7 @@ function viewTaiKhoan() {
     ve();
     card.append(el('div', { class: 'warn-item tk-dong' },
       el('div', {}, el('div', { class: 'chips' }, el('span', { class: 'chip ' + (t.vai === 'cho_cap' ? 'chip-amber' : '') }, VAI_CAP[t.vai]), el('strong', {}, t.ho_ten || t.ten_dang_nhap)),
-        el('p', {}, `${t.ten_dang_nhap}${t.email ? ' · ' + t.email : ''}${t.xa && t.xa.length ? ' · ' + t.xa.map(xaNgan).join(', ') : ''} · đăng ký ${ngay(t.tao_luc)}`),
+        el('p', {}, `${t.ten_dang_nhap}${t.email && !S.laEmailNoiBo(t.email) ? ' · ' + t.email : ''}${t.xa && t.xa.length ? ' · ' + t.xa.map(xaNgan).join(', ') : ''} · đăng ký ${ngay(t.tao_luc)}`),
         el('label', { class: 'field' }, 'Vai trò', el('select', { class: 'input', onchange: (e) => { o.vai = e.target.value; ve(); } }, vaiDuoc.map((v) => el('option', { value: v, selected: v === o.vai }, VAI_CAP[v])))),
         khu),
       el('div', { class: 'acts' }, el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: async (e) => {

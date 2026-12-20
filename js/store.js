@@ -261,20 +261,29 @@ async function taiDuLieu() {
 }
 export async function reload() { await napTaiKhoan(); await taiDuLieu(); emit(); }
 
-export async function dangNhap(email, matKhau) {
-  const { data, error } = await sb.auth.signInWithPassword({ email: String(email).trim(), password: matKhau });
-  if (error) return { error: /confirm/i.test(error.message) ? 'Email này chưa được xác nhận. Mở thư xác nhận trong hộp thư rồi đăng nhập lại.' : 'Sai email hoặc mật khẩu.' };
+// Tài khoản chỉ cần tên đăng nhập và mật khẩu. Supabase Auth bắt buộc có email, nên mỗi tên đăng nhập được đổi
+// nội bộ thành một địa chỉ không nhận thư được (tên@MIEN_NOI_BO). Người dùng không thấy địa chỉ này.
+// Sau này nếu Đoàn muốn gắn email thật thì đăng nhập bằng email đó; đăng nhập bằng tên vẫn dùng như cũ.
+export const MIEN_NOI_BO = 'huynhnam2k8-commits.github.io';
+export const emailNoiBo = (ten) => String(ten).trim().toLowerCase() + '@' + MIEN_NOI_BO;
+export const laEmailNoiBo = (e) => !!e && String(e).toLowerCase().endsWith('@' + MIEN_NOI_BO);
+const veEmail = (tk) => { const t = String(tk || '').trim(); return t.includes('@') ? t : emailNoiBo(t); };
+export async function dangNhap(tk, matKhau) {
+  const { data, error } = await sb.auth.signInWithPassword({ email: veEmail(tk), password: matKhau });
+  if (error) return { error: /confirm/i.test(error.message) ? 'Tài khoản này chưa được kích hoạt. Hãy báo cán bộ quản lý.' : 'Sai tên đăng nhập hoặc mật khẩu.' };
   phien = data.session;
   await reload();
   return { ok: true };
 }
 const veTrang = () => location.origin + location.pathname;
-export async function dangKy({ email, matKhau, ten, hoTen }) {
-  const { data, error } = await sb.auth.signUp({ email: String(email).trim(), password: matKhau,
-    options: { emailRedirectTo: veTrang(), data: { ten_dang_nhap: String(ten).trim().toLowerCase(), ho_ten: String(hoTen).trim() } } });
-  if (error) return { error: /registered|exists/i.test(error.message) ? 'Email này đã có tài khoản. Hãy đăng nhập hoặc chọn Quên mật khẩu.' : /password/i.test(error.message) ? 'Mật khẩu chưa đủ mạnh (ít nhất 8 ký tự).' : 'Chưa đăng ký được: ' + error.message };
+export async function dangKy({ matKhau, ten, hoTen }) {
+  const tenSach = String(ten).trim().toLowerCase();
+  const { data, error } = await sb.auth.signUp({ email: emailNoiBo(tenSach), password: matKhau,
+    options: { emailRedirectTo: veTrang(), data: { ten_dang_nhap: tenSach, ho_ten: String(hoTen).trim() } } });
+  if (error) return { error: /registered|exists/i.test(error.message) ? 'Tên đăng nhập này đã có người dùng. Hãy chọn tên khác hoặc đăng nhập.' : /password/i.test(error.message) ? 'Mật khẩu chưa đủ mạnh (ít nhất 8 ký tự).' : 'Chưa đăng ký được: ' + error.message };
   if (data.session) { phien = data.session; await reload(); return { ok: true, vao: true }; }
-  return { ok: true, xacNhan: true };
+  // Không có phiên nghĩa là máy chủ vẫn đang bắt xác nhận email (hoặc tên đã có người dùng).
+  return { error: 'Chưa tạo được tài khoản: tên đăng nhập này có thể đã có người dùng, hoặc máy chủ chưa tắt bước xác nhận email. Hãy báo quản trị viên.' };
 }
 export async function quenMatKhau(email) {
   const { error } = await sb.auth.resetPasswordForEmail(String(email).trim(), { redirectTo: veTrang() });
