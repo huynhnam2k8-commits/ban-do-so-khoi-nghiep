@@ -324,7 +324,9 @@ async function vaoXemThu(vai, imLang) {
 async function thoatXemThu(imLang) {
   if (!S.dangXemThu()) return;
   closeLogin();
-  await S.thoatXemThu();
+  const bar = $('#scope-bar'); if (bar) bar.classList.add('dang-thoat');
+  if (params.has('xem-thu')) { params.delete('xem-thu'); const q = params.toString(); history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); }
+  try { await S.thoatXemThu(); } finally { if (bar) bar.classList.remove('dang-thoat'); }
   auth = null;
   apVaiTuTaiKhoan(false);
   if (imLang !== true) toast('Đã thoát xem thử, trang trở về chế độ Công khai');

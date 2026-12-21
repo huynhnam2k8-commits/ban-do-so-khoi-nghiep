@@ -813,3 +813,4 @@ body.no-scroll { overflow: hidden; }
   .xt-sub { display: none; }
   .xt-btn { padding: 5px 10px; font-size: 12px; }
 }
+.scope-bar.dang-thoat { opacity: .55; pointer-events: none; transition: opacity .15s; }
