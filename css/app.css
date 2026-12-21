@@ -772,3 +772,44 @@ body.no-scroll { overflow: hidden; }
 .btn.busy { opacity: .6; pointer-events: none; }
 .tk-dong .field { margin-top: 8px; max-width: 420px; }
 .tk-dong select.input { width: 100%; }
+
+/* ================= Xem thử theo vai ================= */
+.xt-entry { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(245, 158, 11, .35); background: linear-gradient(135deg, #FFFBEB, #FEF3C7); color: var(--text-primary); text-align: left; font: inherit; cursor: pointer; transition: transform .15s, box-shadow .2s; }
+.xt-entry:hover { box-shadow: 0 6px 18px rgba(180, 83, 9, .12); }
+.xt-entry:active { transform: scale(.985); }
+.xt-entry > span:nth-child(2) { display: grid; gap: 2px; flex: 1; font-size: 13px; line-height: 1.4; }
+.xt-entry strong { font-size: 14.5px; }
+.xt-entry > span:nth-child(2) span { color: #7C4A03; }
+.xt-entry-ico { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--status-amber); color: #fff; }
+.xt-entry-ico svg, .xt-ico svg { width: 20px; height: 20px; display: block; }
+.xt-go { flex: none; color: var(--text-secondary); }
+.xt-go svg { width: 18px; height: 18px; display: block; }
+.xt-grid { display: grid; gap: 8px; }
+.xt-role { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--border-hairline); background: #fff; color: var(--text-primary); text-align: left; font: inherit; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .15s; }
+.xt-role:hover { border-color: rgba(0, 113, 227, .35); box-shadow: 0 6px 18px rgba(0, 0, 0, .06); }
+.xt-role:active { transform: scale(.985); }
+.xt-role.on { border-color: var(--brand-blue); box-shadow: 0 0 0 3px rgba(0, 113, 227, .14); }
+.xt-role.busy { opacity: .6; pointer-events: none; }
+.xt-role .login-dot { width: 12px; height: 12px; }
+.xt-role-tx { display: grid; gap: 1px; flex: 1; font-size: 12.5px; line-height: 1.4; }
+.xt-role-tx small { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary); }
+.xt-role-tx strong { font-size: 15px; }
+.xt-role-tx span { color: var(--text-secondary); }
+.xt-note { font-size: 12.5px; margin: 0; }
+.scope-bar.xem-thu { justify-content: space-between; gap: 10px; padding: 7px 16px; color: #7C4A03; background: rgba(254, 243, 199, .95); border-bottom-color: rgba(245, 158, 11, .35); text-align: left; }
+.scope-bar.xem-thu .xt-ico { flex: none; color: var(--status-amber-text); }
+.xt-text { flex: 1; min-width: 0; }
+.xt-text strong { font-weight: 700; }
+.xt-sub { font-weight: 500; }
+.xt-acts { display: flex; gap: 6px; flex: none; }
+.xt-btn { border: 0; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 700; background: rgba(180, 83, 9, .12); color: #7C4A03; cursor: pointer; white-space: nowrap; }
+.xt-btn:hover { background: rgba(180, 83, 9, .2); }
+.xt-btn.xt-exit { background: #7C4A03; color: #fff; }
+.xt-btn.xt-exit:hover { background: #5c3702; }
+.login-btn.in.xt { background: var(--status-amber-soft); color: #7C4A03; }
+@media (min-width: 560px) { .xt-grid { grid-template-columns: 1fr 1fr; } .xt-role { align-items: flex-start; } .xt-role .login-dot { margin-top: 4px; } .xt-role .xt-go { display: none; } }
+@media (max-width: 767px) {
+  .scope-bar.xem-thu { padding: 6px 10px; font-size: 12px; }
+  .xt-sub { display: none; }
+  .xt-btn { padding: 5px 10px; font-size: 12px; }
+}

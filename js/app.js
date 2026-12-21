@@ -1,5 +1,5 @@
 // Bản đồ số Thanh niên khởi nghiệp Cần Thơ: 3 góc nhìn Cán bộ / Thanh niên / Công khai
-import * as S from './store.js?v=11';
+import * as S from './store.js?v=12';
 import { nenAnh, dungLuong, GIOI_HAN_KB } from './imageCompress.js?v=1';
 
 /* ---------- Tiện ích ---------- */
@@ -215,6 +215,7 @@ function lyDoTuChoi(act, rec) {
 }
 // Chạy một thao tác ghi; nếu không có quyền thì báo lý do thay vì làm
 function thu(act, rec, fn) {
+  if (S.dangXemThu()) { toast(S.LOI_XEM_THU); return false; }
   if (!can(act, rec)) { toast(lyDoTuChoi(act, rec)); return false; }
   try { fn(); return true; } catch (e) { toast(e && e.code === 'quyen' ? lyDoTuChoi(act, rec) : 'Chưa lưu được, hãy thử lại.'); return false; }
 }
@@ -255,7 +256,19 @@ function renderNav() {
   $('#nav-links').replaceChildren(...navVisible().map((v) => make(v, false)));
   $('#tabbar').replaceChildren(...navVisible().filter((v) => v.tab !== false).map((v) => make(v, true)));
   const sb = $('#scope-bar');
-  if (sb) { sb.hidden = !rank() || !auth; sb.replaceChildren(el('span', { class: 'login-dot ' + role, 'aria-hidden': 'true' }), el('span', {}, scopeText())); }
+  if (sb) {
+    const xt = S.dangXemThu();
+    sb.classList.toggle('xem-thu', !!xt);
+    sb.hidden = !xt && (!rank() || !auth);
+    if (xt) {
+      sb.replaceChildren(
+        el('span', { class: 'xt-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' }),
+        el('span', { class: 'xt-text' }, el('strong', {}, `Đang xem thử: Cấp ${CAP[role]} · ${VAI_TEN[role]}`), el('span', {}, role === 'cbql_ward' ? ` · ${xaNgan(S.XA_XEM_THU)}` : ''), el('span', { class: 'xt-sub' }, ' · Dữ liệu minh họa, không lưu thay đổi')),
+        el('span', { class: 'xt-acts' },
+          el('button', { type: 'button', class: 'xt-btn', onclick: () => openLogin('xem-thu') }, 'Đổi vai'),
+          el('button', { type: 'button', class: 'xt-btn xt-exit', onclick: thoatXemThu }, 'Thoát')));
+    } else sb.replaceChildren(el('span', { class: 'login-dot ' + role, 'aria-hidden': 'true' }), el('span', {}, scopeText()));
+  }
   const lb = $('#btn-login');
   if (lb) {
     lb.classList.toggle('in', role !== 'public');
@@ -263,7 +276,8 @@ function renderNav() {
       ? el('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>' })
       : el('span', { class: 'login-dot ' + role, 'aria-hidden': 'true' }),
     el('span', {}, role === 'public' ? 'Đăng nhập' : VAI_TEN[role]));
-    lb.setAttribute('aria-label', role === 'public' ? 'Đăng nhập' : `Đang đăng nhập: ${VAI_TEN[role]}. Mở để đăng xuất`);
+    lb.setAttribute('aria-label', role === 'public' ? 'Đăng nhập' : S.dangXemThu() ? `Đang xem thử: ${VAI_TEN[role]}. Mở để đổi vai hoặc thoát` : `Đang đăng nhập: ${VAI_TEN[role]}. Mở để đăng xuất`);
+    lb.classList.toggle('xt', !!S.dangXemThu());
   }
   document.querySelectorAll('#menu-settings [data-act]').forEach((b) => { b.hidden = rank() < 3; });
 }
@@ -294,6 +308,27 @@ async function dangXuat() {
   doiVai('public');
   toast('Đã đăng xuất, trang trở về chế độ Công khai');
 }
+// Xem thử theo vai: không mật khẩu, chỉ xem, dữ liệu minh họa (xem js/store.js)
+const XT_URL = { 'cong-khai': 'public', 'thanh-nien': 'youth', 'cbql-xa-phuong': 'cbql_ward', 'cbql-thanh-pho': 'cbql_city' };
+const XT_TRANG = { youth: 'khai-bao', cbql_ward: 'dieu-hanh', cbql_city: 'dieu-hanh' };
+async function vaoXemThu(vai, imLang) {
+  if (vai === 'public') { await thoatXemThu(true); closeLogin(); if (!imLang) toast('Đang xem ở chế độ Công khai, như mọi người dân'); return; }
+  await S.batXemThu(vai);
+  closeLogin();
+  napAuth();
+  doiVai(vai);
+  const trang = XT_TRANG[vai];
+  if (trang && location.hash.slice(1) !== trang) location.hash = trang;
+  if (!imLang) toast(`Đang xem thử vai ${VAI_TEN[vai]}. Bấm thoải mái, không có gì được lưu.`);
+}
+async function thoatXemThu(imLang) {
+  if (!S.dangXemThu()) return;
+  closeLogin();
+  await S.thoatXemThu();
+  auth = null;
+  apVaiTuTaiKhoan(false);
+  if (imLang !== true) toast('Đã thoát xem thử, trang trở về chế độ Công khai');
+}
 function openLogin(manHinh) {
   if (typeof manHinh !== 'string') manHinh = '';
   if (loginEl) closeLogin();
@@ -319,8 +354,30 @@ function openLogin(manHinh) {
     if (b && b.isConnected) { b.disabled = false; b.classList.remove('busy'); }
   };
   let body;
-  const m = manHinh || (role !== 'public' && auth ? 'tai-khoan' : 'dang-nhap');
-  if (m === 'tai-khoan') {
+  const m = manHinh || (S.dangXemThu() ? 'xem-thu' : role !== 'public' && auth ? 'tai-khoan' : 'dang-nhap');
+  if (m === 'xem-thu') {
+    const xt = S.dangXemThu();
+    const MO = {
+      public: 'Như người dân: bản đồ, gian hàng, Liên hệ mua, thống kê đơn giản.',
+      youth: 'Chủ mô hình minh họa ở Xã Phong Điền: phiếu khai báo, sửa, bỏ tiệm, ảnh, câu chuyện sản phẩm.',
+      cbql_ward: 'Cán bộ phụ trách Phường Ninh Kiều: duyệt hồ sơ, kho lưu trữ, thống kê chi tiết.',
+      cbql_city: 'Thành Đoàn: mọi địa bàn, Tiêu điểm, duyệt Booking, clip hướng dẫn, cấp quyền.',
+    };
+    const CAPV = { public: 'Không đăng nhập', youth: 'Cấp 1', cbql_ward: 'Cấp 2', cbql_city: 'Cấp 3' };
+    const dangLa = (v) => (xt ? xt.vai === v : v === 'public' && role === 'public');
+    const nutVai = (v) => el('button', { type: 'button', class: 'xt-role' + (dangLa(v) ? ' on' : ''), 'aria-pressed': String(dangLa(v)),
+      onclick: async (e) => { const b = e.currentTarget; b.disabled = true; b.classList.add('busy'); try { await vaoXemThu(v); } catch (x) { b.disabled = false; b.classList.remove('busy'); toast(x && x.message ? x.message : 'Chưa mở được, hãy thử lại.'); } } },
+      el('span', { class: 'login-dot ' + v, 'aria-hidden': 'true' }),
+      el('span', { class: 'xt-role-tx' }, el('small', {}, CAPV[v]), el('strong', {}, v === 'public' ? 'Công khai' : VAI_TEN[v]), el('span', {}, MO[v])),
+      el('span', { class: 'xt-go', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' }));
+    body = [el('h2', { id: 'lg-title' }, 'Xem thử theo vai'),
+      el('p', { class: 'muted' }, 'Chọn một vai để thấy đúng giao diện, menu và quyền xem của vai đó. Không cần mật khẩu.'),
+      el('div', { class: 'xt-grid' }, ...['public', 'youth', 'cbql_ward', 'cbql_city'].map(nutVai)),
+      el('p', { class: 'notice notice-amber xt-note' }, 'Chỉ để xem: dùng dữ liệu minh họa, mọi nút Lưu, Sửa, Xóa, Duyệt, tải ảnh đều không ghi gì lên máy chủ.'),
+      el('div', { class: 'login-act' },
+        xt ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => thoatXemThu() }, 'Thoát xem thử') : link('Về màn đăng nhập', 'dang-nhap'),
+        el('button', { class: 'btn btn-primary', type: 'button', onclick: closeLogin }, 'Đóng'))];
+  } else if (m === 'tai-khoan') {
     body = [el('h2', { id: 'lg-title' }, 'Tài khoản'),
       el('div', { class: 'login-who' }, el('span', { class: 'login-dot ' + role, 'aria-hidden': 'true' }),
         el('div', {}, el('strong', {}, auth.ten), el('span', {}, `Tên đăng nhập: ${auth.tk}`), el('span', {}, S.emailHienTai() ? `Email: ${S.emailHienTai()}` : 'Chưa gắn email'), el('span', {}, scopeText()))),
@@ -393,6 +450,10 @@ function openLogin(manHinh) {
     body = [el('h2', { id: 'lg-title' }, 'Đăng nhập'),
       el('p', { class: 'muted' }, 'Không đăng nhập vẫn xem được bản đồ ở chế độ Công khai. Mỗi vai trò làm được những việc sau:'),
       giaiThich,
+      el('button', { type: 'button', class: 'xt-entry', onclick: () => openLogin('xem-thu') },
+        el('span', { class: 'xt-entry-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' }),
+        el('span', {}, el('strong', {}, 'Xem thử theo vai'), el('span', {}, 'Không cần mật khẩu, chỉ để xem, dữ liệu minh họa')),
+        el('span', { class: 'xt-go', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' })),
       el('form', { class: 'login-form', onsubmit: ban(async () => {
         const r = await S.dangNhap(val('lg-tk'), val('lg-mk'));
         if (r.error) { loi(r.error); const mk = loginEl.querySelector('#lg-mk'); if (mk) mk.select(); return; }
@@ -1929,7 +1990,7 @@ function startForm(id) {
     form.anh = (Array.isArray(form.anh) ? form.anh : []).filter((a) => S.photoUrl(a.id));
   }
 }
-function saveDraft() { if (!editingId) localStorage.setItem(DRAFT, JSON.stringify(form)); }
+function saveDraft() { if (!editingId && !S.dangXemThu()) localStorage.setItem(DRAFT, JSON.stringify(form)); }
 const VALID = {
   1: () => {
     if (form.ho_ten.trim().length < 2) return 'Nhập họ và tên.';
@@ -2085,6 +2146,7 @@ function nextStep() {
   d.von_dau_tu = +d.von_dau_tu;
   d.so_tien_vay = d.vay_nhcsxh === 'chua_co_nhu_cau' ? null : +d.so_tien_vay;
   d.vi_do = +d.vi_do; d.kinh_do = +d.kinh_do;
+  if (S.dangXemThu()) { wizErr = 'Đang xem thử: phiếu không được gửi lên máy chủ. Đăng nhập tài khoản thật để khai báo.'; rerender(); return; }
   let rec;
   try {
     rec = S.addSnapshot(editingId, d, form.ghi_chu.trim() || (editingId ? 'Cập nhật phiếu' : 'Khai báo lần đầu'), rank() >= 2 ? 'can_bo' : 'thanh_nien');
@@ -2153,6 +2215,7 @@ async function boot() {
   localStorage.removeItem('ct_auth'); localStorage.removeItem('ct_youth_link'); // khóa của bản đăng nhập dùng thử cũ
   S.onError((m) => toast('Chưa lưu được lên máy chủ: ' + m));
   S.onPasswordRecovery(() => openLogin('doi-mat-khau'));
+  S.onXemThuChan((m) => toast(m));
   try { await S.init(); } catch (e) {
     $('#noi-dung').replaceChildren(el('section', { class: 'band' }, el('div', { class: 'wrap' }, el('p', { class: 'notice notice-amber' }, 'Chưa kết nối được máy chủ dữ liệu. Hãy kiểm tra mạng rồi tải lại trang.'))));
     return;
@@ -2189,7 +2252,10 @@ async function boot() {
   window.addEventListener('online', net); window.addEventListener('offline', net); net();
 
   rerender();
-  canDangNhap();
+  // Liên kết mở thẳng một vai xem thử: ?xem-thu=thanh-nien | cbql-xa-phuong | cbql-thanh-pho
+  const xtv = XT_URL[params.get('xem-thu') || ''];
+  if (xtv && xtv !== 'public' && !S.phienDangNhap()) { try { await vaoXemThu(xtv); } catch (e) { /* giữ chế độ Công khai */ } }
+  else canDangNhap();
   const sid = params.get('startup');
   if (sid && S.get(sid)) setTimeout(() => openDrawer(sid), 300);
 }
